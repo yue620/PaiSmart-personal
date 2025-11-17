@@ -60,17 +60,47 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                         chatHandler.stopResponse(userId, session);
                         return;
                     }
-                    
-                    // 其他JSON消息当作普通消息处理
-                    logger.debug("收到JSON格式的聊天消息，当作普通消息处理");
+
+                    // 🔥 处理聊天消息（新格式）
+                    if ("message".equals(messageType)) {
+                        String content = (String) jsonMessage.get("content");
+                        String conversationId = (String) jsonMessage.get("conversationId");
+
+                        if (content == null || content.trim().isEmpty()) {
+                            logger.warn("收到空消息内容，用户ID: {}", userId);
+                            sendErrorMessage(session, "消息内容不能为空");
+                            return;
+                        }
+
+                        if (conversationId == null || conversationId.trim().isEmpty()) {
+                            logger.warn("收到空会话ID，用户ID: {}", userId);
+                            sendErrorMessage(session, "会话ID不能为空");
+                            return;
+                        }
+
+                        logger.info("处理聊天消息，用户ID: {}, 会话ID: {}, 内容长度: {}",
+                                userId, conversationId, content.length());
+                        chatHandler.processMessage(userId, content, conversationId, session);
+                        return;
+                    }
+
+                    // 其他JSON消息格式不符合规范
+                    logger.warn("收到不支持的消息类型，用户ID: {}, type: {}", userId, messageType);
+                    sendErrorMessage(session, "不支持的消息类型，type必须为'message'或'stop'");
+                    return;
+
                 } catch (Exception jsonParseError) {
-                    // JSON解析失败，当作普通文本消息处理
-                    logger.debug("JSON解析失败，当作普通消息处理: {}", jsonParseError.getMessage());
+                    // JSON解析失败
+                    logger.warn("JSON解析失败，用户ID: {}, 错误: {}", userId, jsonParseError.getMessage());
+                    sendErrorMessage(session, "JSON格式错误");
+                    return;
                 }
             }
-            
-            // 普通聊天消息处理（保持向下兼容）
-            chatHandler.processMessage(userId, payload, session);
+
+            // 🔥 非JSON格式消息 - 严格模式拒绝
+            logger.warn("收到非JSON格式消息，用户ID: {}，消息开头: {}",
+                        userId, payload.substring(0, Math.min(50, payload.length())));
+            sendErrorMessage(session, "消息格式不正确，必须使用JSON格式: {\"type\":\"message\",\"content\":\"...\",\"conversationId\":\"...\"}");
             
         } catch (Exception e) {
             logger.error("处理消息出错，用户ID: {}，会话ID: {}，错误: {}", 
@@ -91,16 +121,16 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         String path = session.getUri().getPath();
         String[] segments = path.split("/");
         String jwtToken = segments[segments.length - 1];
-        
-        // 从JWT令牌中提取用户名
-        String username = jwtUtils.extractUsernameFromToken(jwtToken);
-        if (username == null) {
-            logger.warn("无法从JWT令牌中提取用户名，使用令牌作为用户ID: {}", jwtToken);
+
+        // 从JWT令牌中提取用户ID（数据库主键）
+        String userId = jwtUtils.extractUserIdFromToken(jwtToken);
+        if (userId == null) {
+            logger.warn("无法从JWT令牌中提取用户ID，使用令牌作为用户ID: {}", jwtToken);
             return jwtToken;
         }
-        
-        logger.debug("从JWT令牌中提取的用户名: {}", username);
-        return username;
+
+        logger.debug("从JWT令牌中提取的用户ID: {}", userId);
+        return userId;
     }
 
     private void sendErrorMessage(WebSocketSession session, String errorMessage) {

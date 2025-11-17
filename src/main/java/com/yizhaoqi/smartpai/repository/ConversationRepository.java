@@ -1,7 +1,10 @@
 package com.yizhaoqi.smartpai.repository;
 
 import com.yizhaoqi.smartpai.model.Conversation;
+import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -36,4 +39,34 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
      * @return 符合条件的对话记录列表
      */
     List<Conversation> findByTimestampBetween(LocalDateTime startDate, LocalDateTime endDate);
+
+    /**
+     * 根据会话Id查询聊天记录(用于Redis失效)
+     * 按时间升序,支持分页
+     *
+     * @param conversationId
+     * @param pageable
+     * @return
+     */
+    List<Conversation> findByConversationIdOrderByTimestampDesc(String conversationId, Pageable pageable);
+
+    /**
+     * 查询当前会话的记录数
+     * 首次聊天的话生成标题
+     * @param conversationId
+     * @return
+     */
+    long countByConversationId(String conversationId);
+
+    /**
+     * 查询用户的会话列表用于前端展示
+     * @param userId 用户ID（数据库主键）
+     * @return [conversationId,title,lastUpdate]
+     */
+    @Query("select distinct c.conversationId, c.title, max(c.timestamp) as lastUpdate " +
+            "from Conversation c " +
+            "where c.user.id = :userId and c.title is not null " +
+            "group by c.conversationId, c.title " +
+            "order by lastUpdate desc")
+    List<Object[]> findUserConversationList(@Param("userId") Long userId);
 }

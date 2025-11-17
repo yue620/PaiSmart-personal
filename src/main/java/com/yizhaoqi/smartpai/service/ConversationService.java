@@ -10,7 +10,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ConversationService {
@@ -108,5 +111,33 @@ public class ConversationService {
                 return conversationRepository.findAll();
             }
         }
+    }
+
+    /**
+     * 获取用户的所有会话列表
+     *
+     * @param username 用户名
+     * @return 会话列表，每个会话包含 conversationId、title、lastUpdate
+     */
+    public List<Map<String, Object>> getUserConversationList(String username) {
+        //获取用户id
+
+        User user = userRepository
+                .findByUsername(username).orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
+
+        //获取聊天记录
+        //为什么返回Object
+        List<Object[]> results = conversationRepository.findUserConversationList(user.getId());
+
+        // 转换为 Map 格式
+        List<Map<String, Object>> conversations = new ArrayList<>();
+        for (Object[] row : results) {
+            Map<String, Object> conv = new HashMap<>();
+            conv.put("conversationId", row[0]);      // conversationId
+            conv.put("title", row[1]);               // title
+            conv.put("lastUpdate", row[2]);          // lastUpdate (LocalDateTime)
+            conversations.add(conv);
+        }
+        return conversations;
     }
 }

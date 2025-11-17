@@ -10,7 +10,10 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "conversations", indexes = {
         @Index(name = "idx_user_id", columnList = "user_id"),
-        @Index(name = "idx_timestamp", columnList = "timestamp")
+        @Index(name = "idx_timestamp", columnList = "timestamp"),
+        //新增索引
+        @Index(name = "idx_conversation_id",columnList = "conversation_id"),
+        @Index(name = "idx_user_conversation",columnList = "user_id,conversation_id"),
 })
 public class Conversation {
 
@@ -21,6 +24,12 @@ public class Conversation {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user; // 关联用户
+
+    @Column(name = "conversation_id",nullable = false, length = 36)
+    private String conversationId;
+
+    @Column(name = "title",nullable = true, length = 255)
+    private String title;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String question; // 用户提问内容
