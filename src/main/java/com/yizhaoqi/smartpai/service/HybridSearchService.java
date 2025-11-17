@@ -92,10 +92,6 @@ public class HybridSearchService {
                                 .queryVector(queryVector)
                                 .k(recallK)
                                 .numCandidates(recallK)
-                        );
-                        // 必须命中关键词 + 权限过滤
-                        s.query(q -> q.bool(b -> b
-                                .must(mst -> mst.match(m -> m.field("textContent").query(query)))
                                 .filter(f -> f.bool(bf -> bf
                                         // 条件1: 用户可访问自己的文档
                                         .should(s1 -> s1.term(t -> t.field("userId").value(userDbId)))
@@ -115,6 +111,10 @@ public class HybridSearchService {
                                             }
                                         })
                                 ))
+                        );
+                        // 必须命中关键词 + 权限过滤
+                        s.query(q -> q.bool(b -> b
+                                .must(mst -> mst.match(m -> m.field("textContent").query(query)))
                         ));
 
                         // 第二阶段 BM25 rescore
