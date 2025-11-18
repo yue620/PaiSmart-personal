@@ -8,7 +8,7 @@ defineOptions({
 });
 
 const chatStore = useChatStore();
-const { list } = storeToRefs(chatStore);
+const { list, conversationId } = storeToRefs(chatStore);
 
 const loading = ref(false);
 const scrollbarRef = ref<InstanceType<typeof NScrollbar>>();
@@ -29,8 +29,18 @@ const range = ref<[number, number]>([dayjs().subtract(7, 'day').valueOf(), dayjs
 const params = computed(() => {
   return {
     start_date: dayjs(range.value[0]).format('YYYY-MM-DD'),
-    end_date: dayjs(range.value[1]).format('YYYY-MM-DD')
+    end_date: dayjs(range.value[1]).format('YYYY-MM-DD'),
+    conversationId: conversationId.value // 🔥 新增：按会话ID筛选
   };
+});
+
+// 🔥 监听 conversationId 变化，自动重新加载
+watch(conversationId, () => {
+  if (conversationId.value) {
+    getList();
+  } else {
+    list.value = []; // 新会话，清空消息列表
+  }
 });
 
 watchEffect(() => {
@@ -38,6 +48,12 @@ watchEffect(() => {
 });
 
 async function getList() {
+  // 🔥 如果没有 conversationId，不加载历史消息
+  if (!conversationId.value) {
+    loading.value = false;
+    return;
+  }
+
   loading.value = true;
   const { error, data } = await request<Api.Chat.Message[]>({
     url: 'users/conversation',

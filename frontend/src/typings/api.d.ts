@@ -177,17 +177,38 @@ declare namespace Api {
       chunk: string;
     }
 
+    /** 会话信息 */
     interface Conversation {
       conversationId: string;
+      title: string; // 会话标题（后端生成）
+      lastUpdate: string; // 最后更新时间（LocalDateTime格式）
     }
 
+    /** 会话列表 API 响应 */
+    interface ConversationListResponse {
+      code: number;
+      message: string;
+      data: Conversation[];
+      total: number;
+    }
+
+    /** 文件来源信息 */
+    interface FileSource {
+      fileName: string;
+      fileMd5?: string;
+      score?: number;
+    }
+
+    /** 聊天消息 */
     interface Message {
       role: 'user' | 'assistant';
       content: string;
       status?: 'pending' | 'loading' | 'finished' | 'error';
       timestamp?: string;
+      sources?: FileSource[]; // AI 回复的参考来源文件
     }
 
+    /** WebSocket 停止指令 Token */
     interface Token {
       cmdToken: string;
     }

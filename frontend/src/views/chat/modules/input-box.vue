@@ -20,8 +20,16 @@ watch(wsData, val => {
   const data = JSON.parse(val);
   const assistant = list.value[list.value.length - 1];
 
-  if (data.type === 'completion' && data.status === 'finished' && assistant.status !== 'error')
+  if (data.type === 'completion' && data.status === 'finished' && assistant.status !== 'error') {
     assistant.status = 'finished';
+
+    // 🔥 响应完成后，刷新会话列表以获取最新标题
+    setTimeout(() => {
+      chatStore.loadConversations();
+      console.log('✅ AI响应完成，已刷新会话列表');
+    }, 10000); // 延迟10秒，确保后端已保存标题并生成AI标题
+  }
+
   if (data.error) assistant.status = 'error';
   else if (data.chunk) {
     assistant.status = 'loading';
@@ -42,11 +50,25 @@ const handleSend = async () => {
     return;
   }
 
+  // 确保有 conversationId，如果没有则生成新的
+  if (!chatStore.conversationId) {
+    chatStore.conversationId = crypto.randomUUID();
+  }
+
   list.value.push({
     content: input.value.message,
     role: 'user'
   });
-  chatStore.wsSend(input.value.message);
+
+  // 🔥 发送 JSON 格式消息（符合后端 ChatWebSocketHandler 严格模式）
+  chatStore.wsSend(
+    JSON.stringify({
+      type: 'message',
+      content: input.value.message,
+      conversationId: chatStore.conversationId
+    })
+  );
+
   list.value.push({
     content: '',
     role: 'assistant',
