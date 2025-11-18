@@ -254,7 +254,8 @@ public class ChatHandler {
 
     private void updateConversationHistory(String conversationId,String userId ,String userMessage, String response) {
         String key = "conversation:" + conversationId;
-        List<Map<String, String>> history = getConversationHistory(conversationId);
+        // 🔥 创建可修改的副本，避免 UnsupportedOperationException
+        List<Map<String, String>> history = new ArrayList<>(getConversationHistory(conversationId));
 
         // 获取当前时间戳
         String currentTimestamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
@@ -463,7 +464,7 @@ public class ChatHandler {
                     .findByConversationIdOrderByTimestampDesc(conversationId, PageRequest.of(0, 10));
             if (conversations.isEmpty()) {
                 logger.info("MySQL 中也没有历史记录，会话ID: {}", conversationId);
-                return Collections.emptyList();
+                return new ArrayList<>();
             }
             //2.反转时间顺序
             Collections.reverse(conversations);
@@ -471,17 +472,18 @@ public class ChatHandler {
             List<Map<String, String>> history = new ArrayList<>();
             //3.转换层DeepSeek API 形式
             for (Conversation conv : conversations) {
-                history.add(Map.of(
-                        "role", "user",
-                        "content", conv.getQuestion(),
-                        "timestamp", conv.getTimestamp().toString()
-                ));
-                history.add(Map.of(
-                        "role", "assistant",
-                        "content", conv.getAnswer(),
-                        "timestamp", conv.getTimestamp().toString()
-                ))
-                ;
+                // 🔥 使用 HashMap 替代 Map.of()，确保可修改
+                Map<String, String> userMsg = new HashMap<>();
+                userMsg.put("role", "user");
+                userMsg.put("content", conv.getQuestion());
+                userMsg.put("timestamp", conv.getTimestamp().toString());
+                history.add(userMsg);
+
+                Map<String, String> assistantMsg = new HashMap<>();
+                assistantMsg.put("role", "assistant");
+                assistantMsg.put("content", conv.getAnswer());
+                assistantMsg.put("timestamp", conv.getTimestamp().toString());
+                history.add(assistantMsg);
             }
             //4.还原到redis
             String key = "conversation:" + conversationId;
@@ -494,7 +496,7 @@ public class ChatHandler {
 
         } catch (JsonProcessingException e) {
             logger.error("从 MySQL 恢复对话历史失败: {}", e.getMessage(), e);
-            return Collections.emptyList();
+            return new ArrayList<>();
         }
     }
 
@@ -522,7 +524,7 @@ public class ChatHandler {
                         ,chunk ->titleBuilder.append(chunk)
                         ,error->logger.error("生成标题失败:{}",error.getMessage()));
                 //等待一段时间
-                Thread.sleep(30000);
+                Thread.sleep(10000);
 
                 String aiTitle = titleBuilder.toString().trim()
                         .replaceAll("^\"|\"$", "")  // 去除引号

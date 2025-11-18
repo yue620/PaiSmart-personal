@@ -45,8 +45,9 @@ public class ConversationController {
     public ResponseEntity<?> getConversations(
             @RequestHeader("Authorization") String token,
             @RequestParam(required = false) String start_date,
-            @RequestParam(required = false) String end_date) {
-        
+            @RequestParam(required = false) String end_date,
+            @RequestParam(required = false) String conversationId) {  // 🔥 新增：接收前端传递的 conversationId
+
         LogUtils.PerformanceMonitor monitor = LogUtils.startPerformanceMonitor("GET_CONVERSATIONS");
         String username = null;
         try {
@@ -57,38 +58,45 @@ public class ConversationController {
                 monitor.end("获取对话历史失败：无效token");
                 throw new CustomException("无效的token", HttpStatus.UNAUTHORIZED);
             }
-            
-            LogUtils.logBusiness("GET_CONVERSATIONS", username, "开始查询用户对话历史");
-            
+
+            LogUtils.logBusiness("GET_CONVERSATIONS", username, "开始查询用户对话历史，会话ID: %s", conversationId);
+
+            // 🔥 优先使用前端传递的 conversationId
+            if (conversationId != null && !conversationId.trim().isEmpty()) {
+                LogUtils.logBusiness("GET_CONVERSATIONS", username, "使用前端传递的会话ID: %s", conversationId);
+                return getConversationsFromRedis(conversationId, username, start_date, end_date, monitor);
+            }
+
+            // 🔥 如果前端没有传 conversationId，则尝试从 Redis 查找（向下兼容）
             // 获取用户信息
             User user = userRepository.findByUsername(username)
                     .orElseThrow(() -> new CustomException("用户不存在", HttpStatus.NOT_FOUND));
-            
+
             // 尝试不同格式的用户ID来查询Redis
             List<String> possibleUserIds = new ArrayList<>();
             possibleUserIds.add(user.getId().toString());    // 数据库ID（Long转String）
             possibleUserIds.add(username);                 // 用户名
             possibleUserIds.add(String.valueOf(user.getId())); // 另一种数据库ID格式
-            
+
             // 检查所有Redis键，尝试找到与用户相关的会话ID
             List<String> matchingKeys = new ArrayList<>();
             for (String uId : possibleUserIds) {
                 String key = "user:" + uId + ":current_conversation";
-                String conversationId = redisTemplate.opsForValue().get(key);
-                if (conversationId != null) {
+                String redisConversationId = redisTemplate.opsForValue().get(key);
+                if (redisConversationId != null) {
                     matchingKeys.add(key);
-                    LogUtils.logBusiness("GET_CONVERSATIONS", username, "找到对话会话ID: %s", conversationId);
-                    return getConversationsFromRedis(conversationId, username, start_date, end_date, monitor);
+                    LogUtils.logBusiness("GET_CONVERSATIONS", username, "从Redis找到对话会话ID: %s", redisConversationId);
+                    return getConversationsFromRedis(redisConversationId, username, start_date, end_date, monitor);
                 }
-                
+
                 LogUtils.logBusiness("GET_CONVERSATIONS", username, "尝试查找Redis键: %s, 结果: 未找到", key);
             }
-            
+
             // 无法找到任何对话记录
             LogUtils.logBusiness("GET_CONVERSATIONS", username, "没有找到对话历史，尝试过的用户ID: %s", possibleUserIds);
             LogUtils.logUserOperation(username, "GET_CONVERSATIONS", "conversation_history", "SUCCESS_EMPTY");
             monitor.end("获取对话历史成功（空结果）");
-            
+
             // 构建统一响应格式
             Map<String, Object> response = new HashMap<>();
             response.put("code", 200);

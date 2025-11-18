@@ -7,6 +7,8 @@ import com.yizhaoqi.smartpai.service.ChatHandler;
 import com.yizhaoqi.smartpai.service.ConversationService;
 import com.yizhaoqi.smartpai.utils.JwtUtils;
 import com.yizhaoqi.smartpai.utils.LogUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +33,7 @@ public class ChatController extends TextWebSocketHandler {
     private final ChatHandler chatHandler;
     private final ConversationService conversationService;
     private final JwtUtils jwtUtils;
-
+    private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
     public ChatController(ChatHandler chatHandler,
                          ConversationService conversationService,
                          JwtUtils jwtUtils) {
@@ -65,6 +67,12 @@ public class ChatController extends TextWebSocketHandler {
             List<Map<String, Object>> conversations = conversationService.getUserConversationList(username);
 
             LogUtils.logBusiness("GET_CONVERSATION_LIST", username, "查询到 %d 个会话", conversations.size());
+
+            // 🔥 添加详细日志：打印会话数据
+            if (!conversations.isEmpty()) {
+                logger.info("会话列表详情: {}", conversations);
+            }
+
             LogUtils.logUserOperation(username, "GET_CONVERSATION_LIST", "conversation_list", "SUCCESS");
             monitor.end("获取会话列表成功");
 
@@ -74,6 +82,9 @@ public class ChatController extends TextWebSocketHandler {
             response.put("message", "获取会话列表成功");
             response.put("data", conversations);
             response.put("total", conversations.size());
+
+            // 🔥 添加日志：打印最终响应
+            logger.info("返回给前端的响应: {}", response);
 
             return ResponseEntity.ok().body(response);
 
