@@ -32,6 +32,47 @@ public class FileUpload {
      */
     private String fileName;
 
+    // ==================== 向量化状态追踪字段 ====================
+
+    /**
+     * 向量化状态
+     * 0=待处理, 1=纯文本模式(待向量化), 2=完全向量化, 3=处理失败
+     */
+    @Column(name = "vectorization_status")
+    private int vectorizationStatus = 0;
+
+    /**
+     * 已成功向量化的分块数量
+     */
+    @Column(name = "vectorized_count")
+    private int vectorizedCount = 0;
+
+    /**
+     * 文件总分块数量
+     */
+    @Column(name = "total_chunk_count")
+    private int totalChunkCount = 0;
+
+    /**
+     * 最后一次向量化尝试时间
+     */
+    @Column(name = "last_vectorization_attempt")
+    private LocalDateTime lastVectorizationAttempt;
+
+    /**
+     * 向量化重试次数
+     */
+    @Column(name = "retry_count")
+    private int retryCount = 0;
+
+    /**
+     * 向量化错误信息
+     * 使用1024长度防止截断
+     */
+    @Column(name = "vectorization_error", length = 1024)
+    private String vectorizationError;
+
+
     /**
      * 文件的总大小
      * 以字节为单位记录文件的大小

@@ -4,7 +4,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/PaiSmart?useSSL=false&serverTimezone=UTC
     username: root
-    password: 123456
+    password: 1234
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     hibernate:
@@ -16,7 +16,7 @@ spring:
   data:
     redis:
       host: localhost
-      port: 6379
+      port: 6380
   servlet:
     multipart:
       enabled: true
@@ -75,7 +75,9 @@ file:
 elasticsearch:
   host: localhost       # Elasticsearch主机地址
   port: 9200            # Elasticsearch端口号
-  scheme: http          # 协议（http/https）
+  scheme: https          # 协议（http/https）
+  username: elastic     # 安装后生成的默认用户
+  password: wKrd2MUVxlr_tdWMHzNO
 
 logging:
   level:
@@ -94,13 +96,13 @@ log4j:
 deepseek:
   api:
     url: https://api.deepseek.com/v1
-    key:
+    key: sk-6d3d56ffcc624dad8a341a62854e7532
     # DeepSeek API Key
 
 embedding:
   api:
-    url: https://dashscope.aliyuncs.com/compatible-mode/v1
-    key:    # 填入通义千问API key
-    model: text-embedding-v4
+    url: https://ark.cn-beijing.volces.com/api/v3
+    key: b5ca2f89-b868-4f62-99ea-0aadfc2f1dd3   # 填入通义千问API key
+    model: doubao-embedding-vision-250615
     batch-size: 10  # 单次请求最大行数（DashScope限制为10）
     dimension: 2048  # 指定向量维度

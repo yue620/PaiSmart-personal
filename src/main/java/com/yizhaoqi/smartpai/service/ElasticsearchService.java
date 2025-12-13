@@ -1,9 +1,7 @@
 package com.yizhaoqi.smartpai.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
-import co.elastic.clients.elasticsearch.core.BulkRequest;
-import co.elastic.clients.elasticsearch.core.BulkResponse;
-import co.elastic.clients.elasticsearch.core.DeleteByQueryRequest;
+import co.elastic.clients.elasticsearch.core.*;
 import co.elastic.clients.elasticsearch.core.bulk.BulkOperation;
 import co.elastic.clients.elasticsearch.core.bulk.BulkResponseItem;
 import com.yizhaoqi.smartpai.entity.EsDocument;
@@ -12,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.util.List;
 
 // Elasticsearch操作封装服务
@@ -81,6 +80,79 @@ public class ElasticsearchService {
             esClient.deleteByQuery(request);
         } catch (Exception e) {
             throw new RuntimeException("删除文档失败", e);
+        }
+    }
+
+    /**
+     * 查询指定文件的所有分块文档
+     * @param fileMd5 文件指纹
+     * @return 文档列表
+     */
+    public List<EsDocument> findByFileMd5(String fileMd5){
+        try {
+            var response = esClient.search(s -> s
+                            .index("knowledge_base")
+                            .query(q -> q.term(t -> t.field("fileMd5").value(fileMd5)))
+                            .size(10000)
+                    , EsDocument.class);
+
+            return response.hits().hits().stream()
+                    .map(hit->{
+                        EsDocument doc = hit.source();
+                        if (doc!=null) {
+                            doc.setId(hit.id());//设置ES文档id
+                        }
+                        return doc;
+                    })
+                    .filter(doc->doc!=null)
+                    .toList();
+
+        } catch (IOException e) {
+            logger.error("查询文档失败，fileMd5: {}", fileMd5, e);
+            throw new RuntimeException("查询文档失败", e);
+        }
+    }
+
+    /**
+     * 批量更新文档(用于补充向量字段)
+     * 使用 fileMd5 + "_" + chunkId 作为文档ID，保证幂等性
+     * @param documents 待更新的文档列表
+     * @return 成功更新的数量
+     */
+    public int bulkUpdate(List<EsDocument> documents){
+        logger.info("开始批量更新文档向量，文档数量: {}", documents.size());
+
+        try {
+            List<BulkOperation> bulkOperations = documents.stream()
+                    .map(doc -> BulkOperation.of(op -> op.update(u -> u       // ← update 操作
+                            .index("knowledge_base")
+                            .id(doc.getId())                       // ← 指定要更新哪个文档
+                            .action(a -> a
+                                    .doc(doc)                          // ← 用这个对象更新
+                                    .docAsUpsert(true)                 // ← 如果不存在则插入
+                            )
+                    ))).toList();
+
+            BulkRequest request = BulkRequest.of(b -> b.operations(bulkOperations));
+            BulkResponse response = esClient.bulk(request);
+
+            int successCount = 0;
+            int failCount = 0;
+            for (BulkResponseItem item : response.items()) {
+                if (item.error() != null) {
+                    failCount++;
+                    logger.warn("文档更新失败 - ID: {}, 错误: {}", item.id(), item.error().reason());
+                } else {
+                    successCount++;
+                }
+            }
+
+            logger.info("批量更新完成，成功: {}, 失败: {}", successCount, failCount);
+            return successCount;
+
+        } catch (IOException e) {
+            logger.error("批量更新失败，文档数量: {}", documents.size(), e);
+            throw new RuntimeException("批量更新失败", e);
         }
     }
 }

@@ -40,11 +40,11 @@ public class FileProcessingConsumer {
                 
         InputStream fileStream = null;
         try {
-            // 下载文件
+            // ========== 阶段1: 下载文件（致命错误，必须成功）==========
             fileStream = downloadFileFromStorage(task.getFilePath());
             // 在 downloadFileFromStorage 返回后立即检查流是否可读
             if (fileStream == null) {
-                throw new IOException("流为空");
+                throw new IOException("文件流为空，下载失败");
             }
 
             // 强制转换为可缓存流
@@ -52,16 +52,34 @@ public class FileProcessingConsumer {
                 fileStream = new BufferedInputStream(fileStream);
             }
 
-            // 解析文件
+            // ========== 阶段2: 解析文件（致命错误，必须成功）==========
             parseService.parseAndSave(task.getFileMd5(), fileStream, 
                     task.getUserId(), task.getOrgTag(), task.isPublic());
             log.info("文件解析完成，fileMd5: {}", task.getFileMd5());
 
-            // 向量化处理
-            vectorizationService.vectorize(task.getFileMd5(), 
-                    task.getUserId(), task.getOrgTag(), task.isPublic());
-            log.info("向量化完成，fileMd5: {}", task.getFileMd5());
-        } catch (Exception e) {
+            // ========== 阶段3: 向量化处理（非致命，允许失败）==========
+
+            try {
+                vectorizationService.vectorize(task.getFileMd5(),
+                        task.getUserId(), task.getOrgTag(), task.isPublic());
+                log.info("向量化完成，fileMd5: {}", task.getFileMd5());
+            } catch (Exception vectorError) {
+                // 🔥 向量化失败不抛异常，已在 VectorizationService 内部处理
+                // 纯文本已保存到 ES，等待补偿任务自动重试
+                log.warn("向量化失败（已标记为待补偿），fileMd5: {}, 错误: {}",
+                        task.getFileMd5(), vectorError.getMessage());
+                // 🔥 不抛出异常，Kafka 正常 ack
+            }
+            // 🔥 关键：无论向量化成功与否，都正常 ack 消息
+            log.info("任务处理完成，fileMd5: {}", task.getFileMd5());
+
+        }catch (IOException e) {
+            // 下载或解析失败，属于致命错误
+            log.error("文件下载或解析失败（致命错误），进入 DLT: fileMd5={}, 错误: {}",
+                    task.getFileMd5(), e.getMessage(), e);
+            throw new RuntimeException("文件下载或解析失败", e);
+
+        }catch (Exception e) {
             log.error("Error processing task: {}", task, e);
             // 抛出异常让 Kafka 的 DefaultErrorHandler 捕获并触发重试 / 死信
             throw new RuntimeException("Error processing task", e);
@@ -71,7 +89,7 @@ public class FileProcessingConsumer {
                 try {
                     fileStream.close();
                 } catch (IOException e) {
-                    log.error("Error closing file stream", e);
+                    log.error("关闭文件流失败", e);
                 }
             }
         }
@@ -121,9 +139,12 @@ public class FileProcessingConsumer {
 
             // 如果既不是文件路径也不是 URL
             throw new IllegalArgumentException("Unsupported file path format: " + filePath);
-        } catch (Exception e) {
+        }catch (IOException e) {
             log.error("Error downloading file from storage: {}", filePath, e);
-            return null; // 或者抛出异常
+            throw e;  // 🔥 抛出异常而不是返回 null
+        }catch (Exception e) {
+            log.error("Unexpected error downloading file: {}", filePath, e);
+            throw new IOException("Unexpected error downloading file", e);
         }
     }
 }

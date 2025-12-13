@@ -1,11 +1,13 @@
 package com.yizhaoqi.smartpai.repository;
 
 import com.yizhaoqi.smartpai.model.FileUpload;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -61,4 +63,12 @@ public interface FileUploadRepository extends JpaRepository<FileUpload, Long> {
     List<FileUpload> findByUserId(String userId);
 
     List<FileUpload> findByFileMd5In(List<String> md5List);
+
+    @Query("select f from FileUpload f where f.vectorizationStatus = 1" +
+            " AND f.retryCount < :maxRetryCount" +
+            " order by f.lastVectorizationAttempt ")
+    List<FileUpload> findFilesNeedingCompensation(
+            @Param("maxRetryCount") int maxRetryCount,
+            Pageable pageable
+    );
 }
