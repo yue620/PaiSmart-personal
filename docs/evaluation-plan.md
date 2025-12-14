@@ -239,3 +239,140 @@ CREATE TABLE evaluation_runs (
 - 测试数据应定期更新，保持与知识库同步
 - 可考虑将评测集成到 CI/CD 流程，每次发布前自动运行
 - 后续可扩展：A/B 测试、在线评测、用户满意度追踪
+
+---
+
+## 精简实施方案（本科毕设适用）
+
+### 数据规模建议
+
+| 项目 | 建议值 | 说明 |
+|------|--------|------|
+| 文档数量 | 10-20 篇 | 技术文档、设计文档、README 等 |
+| 总字数 | 10-30 万字 | 不需要论文中声称的 2000 万字 |
+| Chunk 数量 | 2000-5000 个 | 足够让检索有区分度 |
+| 测试问题数 | 50-80 条 | 自己标注，每条标注 1-2 个相关片段 |
+
+### 现有代码基础
+
+`HybridSearchService.java` 中已有的检索方法：
+
+| 策略 | 方法 | 状态 |
+|------|------|------|
+| 混合检索（KNN + BM25 rescore） | `searchWithPermission()` | ✅ 已实现 |
+| 纯 BM25 | `textOnlySearchWithPermission()` | ✅ 已实现 |
+| 纯 KNN | 无 | ❌ 需新增 |
+
+### 待实现功能清单
+
+#### 1. 新增纯 KNN 检索方法
+- 复制 `searchWithPermission()` 方法
+- 去掉 `rescore` 部分（BM25 重排序）
+- 方法名：`knnOnlySearchWithPermission()`
+
+#### 2. 评测服务 `EvaluationService`
+```java
+// 核心方法
+- loadTestDataset()      // 从 JSON/CSV 加载测试集
+- runEvaluation()        // 执行评测（支持指定检索策略）
+- calculateMetrics()     // 计算 Recall@K, Precision@K, MRR
+- generateReport()       // 生成评测报告
+```
+
+#### 3. Chunk 导出接口（方便标注）
+```sql
+-- 导出所有 chunk 用于标注
+SELECT
+    CONCAT(file_md5, '_', chunk_id) as chunk_unique_id,
+    file_md5,
+    chunk_id,
+    LEFT(text_content, 200) as content_preview
+FROM document_vectors
+ORDER BY file_md5, chunk_id;
+```
+
+### 测试集数据格式
+
+```json
+{
+  "id": "test_001",
+  "question": "系统如何处理向量化失败？",
+  "relevant_chunk_ids": ["abc123_3", "abc123_4"]
+}
+```
+
+### 标注流程
+
+1. 上传文档到系统，等待切片完成
+2. 导出 chunk 列表（chunk_id + 内容预览）
+3. 针对文档内容编写 50-80 个问题
+4. 每个问题找到对应的 chunk_id 记录下来
+5. 整理成 JSON 测试集文件
+
+### 评测输出示例
+
+```json
+{
+  "timestamp": "2024-01-15T10:30:00",
+  "testset_size": 50,
+  "results": {
+    "bm25_only": {
+      "recall_at_10": 0.58,
+      "precision_at_10": 0.42,
+      "mrr": 0.51
+    },
+    "knn_only": {
+      "recall_at_10": 0.71,
+      "precision_at_10": 0.53,
+      "mrr": 0.64
+    },
+    "hybrid": {
+      "recall_at_10": 0.79,
+      "precision_at_10": 0.61,
+      "mrr": 0.72
+    }
+  }
+}
+```
+
+---
+
+## 论文选择与修改建议
+
+### 两篇论文对比
+
+| 维度 | GPT 论文 | Claude 论文 |
+|------|---------|------------|
+| 章节数 | 6 章 | 7 章 |
+| 理论深度 | 适中，够用 | 更深（幻觉机制、注意力、前沿RAG） |
+| 评估章节 | 第六章（实验与评估） | 第六章（实验与评估） |
+| 数据声称 | 500篇/2000万字/45000片段/200问题 | 同左 |
+
+### 建议：采用 GPT 论文
+
+理由：
+1. **结构更紧凑**：6 章 vs 7 章，本科毕设不需要太长
+2. **理论适中**：Claude 论文的幻觉机制、语义熵等内容太深，答辩时老师追问可能答不上来
+3. **改动更少**：GPT 论文的第六章结构和简化方案更匹配
+
+### 论文需修改的内容（仅第六章）
+
+| 原文内容 | 修改为 |
+|---------|--------|
+| 500 篇技术文档 | 15-20 篇 |
+| 2000 万字 | 10-30 万字 |
+| 45000 个文本片段 | 2000-5000 个 |
+| 200 个测试问题 | 50-80 个 |
+| Recall@10 = 0.79 | 实际跑出来的数值 |
+| Precision@10 = 0.61 | 实际跑出来的数值 |
+| MRR = 0.72 | 实际跑出来的数值 |
+
+**其他章节（架构设计、知识库构建、系统实现）不需要修改。**
+
+### 可选：从 Claude 论文补充的内容
+
+如果觉得理论部分太薄，可从 Claude 论文挑选 1-2 个点补充到第二章：
+- Self-RAG 简介（自适应检索）
+- CRAG 简介（检索质量评估与纠错）
+
+**注意**：不要全搬 Claude 论文的理论部分，避免答辩时被追问细节
