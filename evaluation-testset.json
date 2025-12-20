@@ -1,0 +1,489 @@
+{
+  "metadata": {
+    "total_questions": 60,
+    "created_at": "2024-01-15",
+    "description": "RAG检索评测测试集 - 基于小林coding Java面试知识库"
+  },
+  "testset": [
+    {
+      "id": "test_001",
+      "source_file": "Result_1.csv",
+      "topic": "Java基础",
+      "question": "请解释 JVM、JRE、JDK 分别是什么？它们之间的包含关系是什么，开发/运行 Java 程序各需要哪一个？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_7", "870d8bce1a2f5629376f8a187e5d82d1_6"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_002",
+      "source_file": "Result_1.csv",
+      "topic": "Java基础",
+      "question": "Java 为什么能做到编写一次，到处运行？请从字节码、JVM 以及不同平台 JVM 实现差异说明跨平台原理，并解释为什么说跨平台的是 Java 程序而不是 JVM。",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_2", "870d8bce1a2f5629376f8a187e5d82d1_6"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_003",
+      "source_file": "Result_1.csv",
+      "topic": "Java基础",
+      "question": "在 Java 中，`==` 与 `equals()` 的区别是什么？分别在比较字符串和普通对象引用时会有什么不同结果？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_107"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_004",
+      "source_file": "Result_1.csv",
+      "topic": "Java基础",
+      "question": "什么是浅拷贝与深拷贝？它们对对象内部的引用类型字段会产生什么差异？在 Java 中实现深拷贝的常见方式有哪些（如递归 clone、序列化/反序列化等）？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_65", "870d8bce1a2f5629376f8a187e5d82d1_66", "870d8bce1a2f5629376f8a187e5d82d1_67"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_005",
+      "source_file": "Result_1.csv",
+      "topic": "Java基础",
+      "question": "为什么说 Java 既是编译型又是解释型语言？请描述从源码到字节码、解释执行到 JIT 编译（例如热点方法触发）的整体流程。",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_8"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_006",
+      "source_file": "Result_8.csv",
+      "topic": "集合框架",
+      "question": "对比 HashMap 与 ConcurrentHashMap：它们在 JDK 1.8 的底层数据结构分别是什么？ConcurrentHashMap 在 JDK 1.7 与 JDK 1.8 的并发控制/加锁粒度有什么差异（Segment 分段锁 vs CAS + synchronized/桶级锁）？",
+      "relevant_chunk_ids": ["15edb88896382317ecc339289b1689ae_5", "15edb88896382317ecc339289b1689ae_9", "15edb88896382317ecc339289b1689ae_6", "15edb88896382317ecc339289b1689ae_48"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_007",
+      "source_file": "Result_8.csv",
+      "topic": "集合框架",
+      "question": "说明 ArrayList 的扩容机制：何时触发扩容、新容量通常如何计算（为什么是 1.5 倍，oldCapacity + (oldCapacity >> 1)），扩容的主要步骤是什么，以及如何通过预分配容量减少扩容带来的性能损耗？",
+      "relevant_chunk_ids": ["15edb88896382317ecc339289b1689ae_41", "15edb88896382317ecc339289b1689ae_42"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_008",
+      "source_file": "Result_8.csv",
+      "topic": "集合框架",
+      "question": "集合选型题：在 List 场景下（1）读多写少且需要频繁按索引随机访问；（2）需要在中间频繁插入/删除且不强调随机访问。分别应该选择 ArrayList 还是 LinkedList？如果还要求线程安全，Vector 是否推荐，为什么？",
+      "relevant_chunk_ids": ["15edb88896382317ecc339289b1689ae_22", "15edb88896382317ecc339289b1689ae_19", "15edb88896382317ecc339289b1689ae_40", "15edb88896382317ecc339289b1689ae_33"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_009",
+      "source_file": "Result_9.csv",
+      "topic": "并发多线程",
+      "question": "synchronized 是如何通过对象监视器（monitor）实现互斥的？线程进入/退出 synchronized 代码块时锁的获取与释放过程是什么？并说明偏向锁、轻量级锁、重量级锁分别在什么竞争场景下出现、各自想解决什么问题。",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_67", "620735ef7327d48dac6a7c7bf4fb6e57_71"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_010",
+      "source_file": "Result_9.csv",
+      "topic": "并发多线程",
+      "question": "volatile 能保证哪些并发语义（可见性、禁止指令重排序）？为什么 volatile 不具备原子性？请结合内存屏障解释写-写屏障与读-写屏障分别防止了哪些重排序。",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_100", "620735ef7327d48dac6a7c7bf4fb6e57_140"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_011",
+      "source_file": "Result_9.csv",
+      "topic": "并发多线程",
+      "question": "请概述 AQS（AbstractQueuedSynchronizer）的核心思想与关键组成（state 与 FIFO/CLH 变体队列）。当线程获取同步资源失败时如何进入等待队列并被阻塞/唤醒？CAS 在 AQS 的 acquire/release 过程中具体起什么作用？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_112", "620735ef7327d48dac6a7c7bf4fb6e57_115", "620735ef7327d48dac6a7c7bf4fb6e57_118"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_012",
+      "source_file": "Result_9.csv",
+      "topic": "并发多线程",
+      "question": "线程池在接收到一个新任务时，执行路径如何在 corePoolSize、workQueue、maximumPoolSize 与拒绝策略之间做决策？keepAliveTime 对线程回收的影响是什么（尤其是线程数大于 corePoolSize 时）？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_158", "620735ef7327d48dac6a7c7bf4fb6e57_160"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_013",
+      "source_file": "Result_9.csv",
+      "topic": "并发多线程",
+      "question": "ThreadLocal 的底层结构是什么（ThreadLocalMap/Entry 数组）？Entry 的 key/value 分别是什么？为什么在实际使用中可能发生内存泄漏，以及应如何通过 remove() 等方式规避？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_130", "620735ef7327d48dac6a7c7bf4fb6e57_132", "620735ef7327d48dac6a7c7bf4fb6e57_133"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_014",
+      "source_file": "Result_10.csv",
+      "topic": "JVM与GC",
+      "question": "按照 JDK 8 规范，JVM 运行时内存包含哪些区域（包含直接内存）？其中哪些区域与线程同生命周期、哪些区域是线程共享的，并分别可能出现哪些典型异常（如 OOME/StackOverflowError）？",
+      "relevant_chunk_ids": ["4766ccc34b8d70bbb7bb738c8877cb7f_1", "4766ccc34b8d70bbb7bb738c8877cb7f_2", "4766ccc34b8d70bbb7bb738c8877cb7f_3"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_015",
+      "source_file": "Result_10.csv",
+      "topic": "JVM与GC",
+      "question": "请对比标记-清除、复制、标记-整理三种垃圾回收算法：各自的核心思路是什么、分别解决了什么问题、各自的主要缺点是什么？为什么标记-清除会带来碎片，而复制算法又会造成内存利用率下降？",
+      "relevant_chunk_ids": ["4766ccc34b8d70bbb7bb738c8877cb7f_53", "4766ccc34b8d70bbb7bb738c8877cb7f_58"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_016",
+      "source_file": "Result_10.csv",
+      "topic": "JVM与GC",
+      "question": "CMS 与 G1 的关键差异有哪些？请分别说明：它们基于什么回收算法实现（标记-清除 vs 标记-整理）、主要回收的范围（老年代/全堆）、是否容易产生内存碎片，以及各自的设计目标侧重点是什么。",
+      "relevant_chunk_ids": ["4766ccc34b8d70bbb7bb738c8877cb7f_56", "4766ccc34b8d70bbb7bb738c8877cb7f_57"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_017",
+      "source_file": "Result_11.csv",
+      "topic": "MySQL",
+      "question": "MySQL 的索引可以从哪些角度进行分类？请分别说明按「数据结构、物理存储、字段特性、字段个数」的分类方式各包含哪些类型，并解释聚簇索引与二级索引在 B+Tree 叶子节点存储内容上的关键差异。",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_50", "248f98865bfe639d7b88cf440a6d6fe6_51"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_018",
+      "source_file": "Result_11.csv",
+      "topic": "MySQL",
+      "question": "InnoDB 的索引为什么通常使用 B+Tree？请说明 B+Tree 的叶子节点与非叶子节点分别存什么、叶子节点双向链表的作用是什么，并给出它相对 B 树在查询/范围查询方面的优势点。",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_68", "248f98865bfe639d7b88cf440a6d6fe6_70", "248f98865bfe639d7b88cf440a6d6fe6_74"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_019",
+      "source_file": "Result_11.csv",
+      "topic": "MySQL",
+      "question": "MySQL 事务的四种隔离级别分别是什么？在每种隔离级别下，哪些并发异常（脏读、不可重复读、幻读）可能发生、哪些不可能发生？",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_110", "248f98865bfe639d7b88cf440a6d6fe6_113"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_020",
+      "source_file": "Result_11.csv",
+      "topic": "MySQL",
+      "question": "在 InnoDB 中，读提交（RC）与可重复读（RR）是如何通过 Read View 实现的？请对比两者生成 Read View 的时机差异，并说明 RR 如何结合 undo log 版本链保证同一事务内多次查询结果一致。",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_115", "248f98865bfe639d7b88cf440a6d6fe6_116"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_021",
+      "source_file": "Result_11.csv",
+      "topic": "MySQL",
+      "question": "请分别说明 redo log、undo log、binlog 各自的生成层次与主要用途（例如持久性/原子性/MVCC/备份与主从复制等），并解释在开启 binlog 时为什么需要两阶段提交来保证 redo log 与 binlog 的一致性，提交流程的关键步骤是什么（prepare/写 binlog/commit）？",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_139", "248f98865bfe639d7b88cf440a6d6fe6_144", "248f98865bfe639d7b88cf440a6d6fe6_145", "248f98865bfe639d7b88cf440a6d6fe6_150", "248f98865bfe639d7b88cf440a6d6fe6_151"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_022",
+      "source_file": "Result_12.csv",
+      "topic": "Redis",
+      "question": "请解释 Redis 的过期键删除策略和内存淘汰策略分别在什么场景触发、目标是什么，并说明 Redis 过期删除为何采用惰性删除 + 定期删除的组合；另外请列举并区分常见的内存淘汰策略（如 noeviction、volatile-lru/lfu、allkeys-lru/lfu 等）各自的适用范围。",
+      "relevant_chunk_ids": ["e71d249c53e07366b97eda1a47b18f19_52", "e71d249c53e07366b97eda1a47b18f19_54", "e71d249c53e07366b97eda1a47b18f19_55", "e71d249c53e07366b97eda1a47b18f19_56"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_023",
+      "source_file": "Result_12.csv",
+      "topic": "Redis",
+      "question": "在 Redis 中如何判断某个 Key 属于大Key还是热Key？请分别说明它们的典型判定依据/现象、可能带来的主要风险（如内存、阻塞、网络、主从同步/集群负载等），并给出各自常见的治理思路（大Key拆分/清理/异步删除；热Key复制分散或读写分离等）。",
+      "relevant_chunk_ids": ["e71d249c53e07366b97eda1a47b18f19_98", "e71d249c53e07366b97eda1a47b18f19_100", "e71d249c53e07366b97eda1a47b18f19_102", "e71d249c53e07366b97eda1a47b18f19_103", "e71d249c53e07366b97eda1a47b18f19_104"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_024",
+      "source_file": "Result_12.csv",
+      "topic": "Redis",
+      "question": "在Redis + MySQL场景下，为了尽量保证数据缓存一致性，读写流程应如何设计（旁路缓存读、写时先更新数据库再删除缓存）？为什么缓存系统天然更偏向最终一致而非强一致？当删缓存步骤失败时，可以用哪些补偿机制降低不一致窗口（例如消息队列重试、订阅 MySQL binlog + Canal 再删缓存），它们各自的要点是什么？",
+      "relevant_chunk_ids": ["e71d249c53e07366b97eda1a47b18f19_105", "e71d249c53e07366b97eda1a47b18f19_106", "e71d249c53e07366b97eda1a47b18f19_107", "e71d249c53e07366b97eda1a47b18f19_108"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_025",
+      "source_file": "Result_12.csv",
+      "topic": "Redis",
+      "question": "请描述 Redis Sentinel 如何实现主从架构的高可用：从主观下线到客观下线的判定机制是什么（down-after-milliseconds、quorum）？Sentinel Leader 如何被选举出来？最终由 Leader 选择新主节点时，选择顺序/依据（slave-priority、复制偏移量、runid 等）是什么？",
+      "relevant_chunk_ids": ["e71d249c53e07366b97eda1a47b18f19_72", "e71d249c53e07366b97eda1a47b18f19_73", "e71d249c53e07366b97eda1a47b18f19_74", "e71d249c53e07366b97eda1a47b18f19_75", "e71d249c53e07366b97eda1a47b18f19_76"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_026",
+      "source_file": "Result_13.csv",
+      "topic": "Spring生态",
+      "question": "请说明 IoC 与 DI 的关系，并解释 Spring AOP 为什么依赖动态代理；当被代理类实现接口/未实现接口时，Spring AOP 分别会选择 JDK Proxy 还是 CGLIB？各自的前提条件是什么？",
+      "relevant_chunk_ids": ["d2537bdd7ec1d5a859ce240a12de090b_5", "d2537bdd7ec1d5a859ce240a12de090b_12"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_027",
+      "source_file": "Result_13.csv",
+      "topic": "Spring生态",
+      "question": "在 Spring 声明式事务中，为什么同一个类里用 `this` 直接调用带 `@Transactional` 的方法事务不会生效？如果存在事务嵌套时事务传播属性设置不当，可能导致什么问题，需要特别注意什么场景？",
+      "relevant_chunk_ids": ["d2537bdd7ec1d5a859ce240a12de090b_43", "d2537bdd7ec1d5a859ce240a12de090b_44"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_028",
+      "source_file": "Result_13.csv",
+      "topic": "Spring生态",
+      "question": "请从执行时机和典型用途两个角度对比 Spring 的扩展点：`BeanFactoryPostProcessor` 与 `BeanPostProcessor`。分别适合做哪些事（例如修改 BeanDefinition、创建代理/增强 Bean 等）？并说明 `BeanPostProcessor` 在初始化前后分别会触发哪个回调方法？",
+      "relevant_chunk_ids": ["d2537bdd7ec1d5a859ce240a12de090b_67", "d2537bdd7ec1d5a859ce240a12de090b_46", "d2537bdd7ec1d5a859ce240a12de090b_47"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_029",
+      "source_file": "Result_13.csv",
+      "topic": "Spring生态",
+      "question": "请解释 Spring Boot 自动装配的核心注解 `@EnableAutoConfiguration` 在 `@SpringBootApplication` 中扮演的角色：启动时如何通过 `AutoConfigurationImportSelector` 扫描 `META-INF/spring.factories`，并结合 `@ConditionalOnXxx` 等条件注解筛选并导入自动配置类？",
+      "relevant_chunk_ids": ["d2537bdd7ec1d5a859ce240a12de090b_87", "d2537bdd7ec1d5a859ce240a12de090b_90", "d2537bdd7ec1d5a859ce240a12de090b_99"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_030",
+      "source_file": "Result_14.csv",
+      "topic": "操作系统",
+      "question": "用户态与内核态的核心区别是什么？为什么操作系统要划分用户态/内核态？请至少列举 3 类通常只能在内核态完成的底层操作（如内存/进程/设备/系统调用等）。",
+      "relevant_chunk_ids": ["b5ab17f3c2dcd6d157ace8a27f735aeb_2"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_031",
+      "source_file": "Result_14.csv",
+      "topic": "操作系统",
+      "question": "从资源分配单位/调度执行单位、地址空间与数据共享、上下文切换开销、稳定性影响四个角度，对比进程与线程的区别，并说明线程为什么常被称为轻量级进程。",
+      "relevant_chunk_ids": ["b5ab17f3c2dcd6d157ace8a27f735aeb_4", "b5ab17f3c2dcd6d157ace8a27f735aeb_6"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_032",
+      "source_file": "Result_14.csv",
+      "topic": "操作系统",
+      "question": "多级反馈队列（MLFQ）调度算法的核心规则是什么？请描述：队列优先级与时间片的关系、新进程进入哪个队列、时间片用完但未完成会如何移动、当高优先级队列有新进程到来时对正在运行进程的影响；并解释它为何被认为综合了时间片轮转与优先级调度。",
+      "relevant_chunk_ids": ["b5ab17f3c2dcd6d157ace8a27f735aeb_40", "b5ab17f3c2dcd6d157ace8a27f735aeb_41"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_033",
+      "source_file": "Result_14.csv",
+      "topic": "操作系统",
+      "question": "在高并发文件下载服务器中，为什么常用epoll + sendfile（零拷贝）组合？请分别说明：epoll 相比 select/poll 在内核数据结构（如红黑树）与用户态/内核态拷贝、遍历复杂度上的优化点，以及 sendfile 零拷贝相对传统 IO 在上下文切换次数与数据拷贝次数上的变化（包含 CPU 与 DMA 的参与差异）。",
+      "relevant_chunk_ids": ["b5ab17f3c2dcd6d157ace8a27f735aeb_94", "b5ab17f3c2dcd6d157ace8a27f735aeb_97", "b5ab17f3c2dcd6d157ace8a27f735aeb_99", "b5ab17f3c2dcd6d157ace8a27f735aeb_105", "b5ab17f3c2dcd6d157ace8a27f735aeb_106"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_034",
+      "source_file": "Result_15.csv",
+      "topic": "分布式理论",
+      "question": "请对比分布式事务常见方案（2PC/3PC、TCC、Saga、可靠消息最终一致性、以及本地消息表）的一致性级别、性能、复杂度、适用场景。同时说明 Seata 支持哪些事务模式（AT/TCC/SAGA），其中 AT 模式如何通过回滚日志（业务 SQL 前后数据快照）实现全局事务回滚？",
+      "relevant_chunk_ids": ["8d04556319edf284909c75e5fb725aa1_10", "8d04556319edf284909c75e5fb725aa1_11", "8d04556319edf284909c75e5fb725aa1_12", "8d04556319edf284909c75e5fb725aa1_13", "8d04556319edf284909c75e5fb725aa1_14", "8d04556319edf284909c75e5fb725aa1_15"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_035",
+      "source_file": "Result_15.csv",
+      "topic": "分布式理论",
+      "question": "请描述 Raft 的核心流程：Leader 选举如何发生（Follower/Candidate/Leader 角色转换、心跳与选举超时、任期 Term、超过半数投票当选），以及日志复制与提交规则（Leader 复制日志到多数节点后才提交并应用到状态机，并通知其他节点提交）。",
+      "relevant_chunk_ids": ["8d04556319edf284909c75e5fb725aa1_30", "8d04556319edf284909c75e5fb725aa1_31", "8d04556319edf284909c75e5fb725aa1_32"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_036",
+      "source_file": "Result_16.csv",
+      "topic": "计算机网络",
+      "question": "请按顺序描述 TCP 三次握手的完整过程：每一次握手分别发送什么报文（SYN/SYN-ACK/ACK），以及客户端和服务端各自进入哪些典型状态（如 SYN-SENT、SYN-RCVD、ESTABLISHED）？",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_67", "c73aeb2945bc3d8caeb44ba4f6d95e99_68", "c73aeb2945bc3d8caeb44ba4f6d95e99_69"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_037",
+      "source_file": "Result_16.csv",
+      "topic": "计算机网络",
+      "question": "请说明 TCP 四次挥手的过程：四个阶段分别由哪一端发送 FIN/ACK，连接状态如何变化（如 FIN_WAIT_1、CLOSE_WAIT、LAST_ACK、TIME_WAIT），以及挥手结束后客户端为什么会进入 TIME_WAIT？",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_93", "c73aeb2945bc3d8caeb44ba4f6d95e99_94"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_038",
+      "source_file": "Result_16.csv",
+      "topic": "计算机网络",
+      "question": "HTTP 状态码通常分为哪 5 大类（1xx~5xx）？每一类分别表示什么含义，并各举一个常见状态码示例（如 200、301/302、404、500）。",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_7"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_039",
+      "source_file": "Result_16.csv",
+      "topic": "计算机网络",
+      "question": "TCP 和 UDP 的核心区别有哪些？请从连接方式、可靠性、是否有拥塞/流量控制、首部开销、传输方式（是否有边界/是否流式）等维度进行对比总结。",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_110"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_040",
+      "source_file": "Result_16.csv",
+      "topic": "计算机网络",
+      "question": "什么是 TCP 粘包/拆包问题？它的根因是什么（消息边界不明确）？请给出至少三种常见解决方案（如固定长度、特殊分隔符、自定义协议头+长度字段）。",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_115", "c73aeb2945bc3d8caeb44ba4f6d95e99_116"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_041",
+      "source_file": "Result_17.csv",
+      "topic": "数据结构算法",
+      "question": "对比 B 树与 B+ 树在（1）数据存储位置（叶子/非叶子是否存数据）、（2）查找路径长度是否固定、（3）叶子节点是否形成有序链表、（4）范围查询效率方面的差异，并说明为什么在磁盘场景/数据库索引中通常更偏向选择 B+ 树？",
+      "relevant_chunk_ids": ["3c3e8f7b2246f90f3d0fefda1661ff3d_38", "3c3e8f7b2246f90f3d0fefda1661ff3d_40"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_042",
+      "source_file": "Result_17.csv",
+      "topic": "数据结构算法",
+      "question": "什么是前缀树（Trie）？它利用字符串公共前缀提升查询效率的核心思想与主要结构特点是什么？请至少举出两个典型应用场景（如搜索自动补全、最长前缀匹配、拼写检查等）。",
+      "relevant_chunk_ids": ["3c3e8f7b2246f90f3d0fefda1661ff3d_42", "3c3e8f7b2246f90f3d0fefda1661ff3d_44"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "test_043",
+      "source_file": "Result_17.csv",
+      "topic": "数据结构算法",
+      "question": "当待排序数据集大到无法一次性载入内存时，外部排序的基本流程是什么？请说明部分排序/生成顺段和归并阶段的关键做法，并解释在多路归并中引入败者树的目的是什么、它如何帮助降低归并层数与 I/O/比较开销。",
+      "relevant_chunk_ids": ["3c3e8f7b2246f90f3d0fefda1661ff3d_73", "3c3e8f7b2246f90f3d0fefda1661ff3d_74", "3c3e8f7b2246f90f3d0fefda1661ff3d_75"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_044",
+      "source_file": "Result_18.csv",
+      "topic": "零拷贝/IO",
+      "question": "文中提到零拷贝常见的两种实现方式是什么？请分别说明它们（mmap+write 与 sendfile）是通过哪些机制来减少数据拷贝次数和上下文切换次数的。",
+      "relevant_chunk_ids": ["29cbdf495eb10a365ae9f5d15666885e_10", "29cbdf495eb10a365ae9f5d15666885e_11", "29cbdf495eb10a365ae9f5d15666885e_12", "29cbdf495eb10a365ae9f5d15666885e_13", "29cbdf495eb10a365ae9f5d15666885e_30"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_045",
+      "source_file": "Result_18.csv",
+      "topic": "零拷贝/IO",
+      "question": "对比 select/poll 与 epoll：select 在事件检测与返回就绪 fd 的过程中有哪些主要开销（遍历/拷贝发生在何处、次数是多少）？epoll 分别通过哪些内核数据结构与机制（例如红黑树、就绪链表/事件驱动）来降低这些开销？",
+      "relevant_chunk_ids": ["29cbdf495eb10a365ae9f5d15666885e_49", "29cbdf495eb10a365ae9f5d15666885e_52"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_046",
+      "source_file": "Result_18.csv",
+      "topic": "零拷贝/IO",
+      "question": "请解释一致性哈希的基本原理：为什么是对 2^32 取模并形成哈希环？一致性哈希的\"两步哈希\"分别是什么，数据 key 映射后如何在环上定位到具体节点（顺时针规则）？当节点增删时为什么只影响顺时针相邻后继节点的数据迁移？同时，一致性哈希可能出现哪些\"不均匀/雪崩\"风险，引入\"虚拟节点\"的两层映射关系如何缓解？",
+      "relevant_chunk_ids": ["29cbdf495eb10a365ae9f5d15666885e_96", "29cbdf495eb10a365ae9f5d15666885e_97", "29cbdf495eb10a365ae9f5d15666885e_99", "29cbdf495eb10a365ae9f5d15666885e_100", "29cbdf495eb10a365ae9f5d15666885e_101"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_047",
+      "source_file": "Result_19.csv",
+      "topic": "微服务",
+      "question": "结合片段内容，说明什么是微服务（Microservices），并分别列举至少 2 个它带来的优势（收益）与 2 个主要挑战/缺点（例如复杂性、通信开销、数据一致性等）。",
+      "relevant_chunk_ids": ["4a91121af7caba2c30b5a22c08b6b97b_1", "4a91121af7caba2c30b5a22c08b6b97b_3", "4a91121af7caba2c30b5a22c08b6b97b_4", "4a91121af7caba2c30b5a22c08b6b97b_5"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_048",
+      "source_file": "Result_19.csv",
+      "topic": "微服务",
+      "question": "在微服务架构中，API 网关通常提供哪些核心能力（如路由、负载均衡、认证授权、缓存、监控日志等）？同时解释 Spring Cloud Gateway 的 Route、Predicate、Filter 分别用于做什么；Feign 的声明式 API调用有什么价值，并简述其与负载均衡/容错能力的关系。",
+      "relevant_chunk_ids": ["4a91121af7caba2c30b5a22c08b6b97b_67", "4a91121af7caba2c30b5a22c08b6b97b_73", "4a91121af7caba2c30b5a22c08b6b97b_44"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_049",
+      "source_file": "Result_19.csv",
+      "topic": "微服务",
+      "question": "什么是服务熔断与服务降级？它们在防止服务雪崩时各自发挥什么作用？以 Hystrix 为例说明熔断触发依据（错误率/响应时间阈值等）以及如何通过 @HystrixCommand 配置并执行 fallback 降级逻辑。",
+      "relevant_chunk_ids": ["4a91121af7caba2c30b5a22c08b6b97b_53", "4a91121af7caba2c30b5a22c08b6b97b_54", "4a91121af7caba2c30b5a22c08b6b97b_55", "4a91121af7caba2c30b5a22c08b6b97b_58", "4a91121af7caba2c30b5a22c08b6b97b_59"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_050",
+      "source_file": "Result_20.csv",
+      "topic": "秒杀场景",
+      "question": "请设计一个秒杀系统的整体架构方案，分别说明前端层、网关层、缓存层、消息队列与数据库层各自需要做哪些关键设计来抗住高并发与防刷；并重点解释如何用Redis 原子扣减库存 + 异步消息写库（含乐观锁）来防止超卖，以及如何处理 Redis 与数据库之间的短暂不一致（最终一致性校验/同步与补偿机制）。",
+      "relevant_chunk_ids": ["2752b2c7474cf13704eb9c468fe01d00_1", "2752b2c7474cf13704eb9c468fe01d00_2", "2752b2c7474cf13704eb9c468fe01d00_3", "2752b2c7474cf13704eb9c468fe01d00_4", "2752b2c7474cf13704eb9c468fe01d00_5"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_051",
+      "source_file": "Result_20.csv",
+      "topic": "秒杀场景",
+      "question": "如何基于 Redis 设计一个可重入的分布式锁？请描述锁的核心数据结构/字段（如 owner、count、expires_at 或过期时间）及其含义，并给出获取锁、释放锁与续期的关键流程；同时说明如何通过校验 owner 来避免误释放他人持有的锁，以及通过超时/续期机制避免死锁。",
+      "relevant_chunk_ids": ["2752b2c7474cf13704eb9c468fe01d00_11", "2752b2c7474cf13704eb9c468fe01d00_12", "2752b2c7474cf13704eb9c468fe01d00_13", "2752b2c7474cf13704eb9c468fe01d00_14"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_052",
+      "source_file": "Result_21.csv",
+      "topic": "消息队列",
+      "question": "Kafka topic 出现消息积压（consumer lag 很高）时，如何通过增加消费者实例与增加分区来提升消费吞吐、缓解积压？为什么同一消费组里的消费者数量不能超过分区数量？",
+      "relevant_chunk_ids": ["780735d233ecfba471b6c895f5e87f4d_35", "780735d233ecfba471b6c895f5e87f4d_36", "780735d233ecfba471b6c895f5e87f4d_39"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_053",
+      "source_file": "Result_21.csv",
+      "topic": "消息队列",
+      "question": "Kafka 如何分别在生产阶段、存储阶段、消费阶段降低消息丢失风险？其中生产者 ACK=0/1/-1 各有什么可靠性差异与代价？如果由于重试或宕机仍可能出现重复消息/重复消费，业务侧应该如何做幂等与去重（例如基于 Redis/DB 记录业务标识或消息ID）？",
+      "relevant_chunk_ids": ["780735d233ecfba471b6c895f5e87f4d_8", "780735d233ecfba471b6c895f5e87f4d_9", "780735d233ecfba471b6c895f5e87f4d_41", "780735d233ecfba471b6c895f5e87f4d_7", "780735d233ecfba471b6c895f5e87f4d_13", "780735d233ecfba471b6c895f5e87f4d_11"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_054",
+      "source_file": "Result_22.csv",
+      "topic": "面试能力",
+      "question": "请基于文中内容，构建一个Java 后端面试能力模型：说明面试官在项目经验介绍环节重点考察的能力维度（例如沟通与思考能力、对系统价值/亮点/优缺点的理解、整体架构把握、模块定位与作用、技术方案取舍与改进等），并给出一条与该能力模型匹配的技术成长路径（以 3 年经验为例，按模块列出需要系统补齐的技术栈：基础语法与集合、多线程与并发、JVM、JDK 源码、Spring/MyBatis 等框架、数据库与性能优化/分库分表、设计模式、微服务分布式高并发等）。最后请指出：哪些成长模块最能在面试中直接证明能力（对应到可讲清楚的点）。",
+      "relevant_chunk_ids": ["e929e40590507e7e1ab0d18871a58dfb_10", "e929e40590507e7e1ab0d18871a58dfb_11", "e929e40590507e7e1ab0d18871a58dfb_12", "e929e40590507e7e1ab0d18871a58dfb_13", "e929e40590507e7e1ab0d18871a58dfb_14", "e929e40590507e7e1ab0d18871a58dfb_16"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "test_055",
+      "source_file": "Result_23.csv",
+      "topic": "成长效率",
+      "question": "文中作者认为 GTD 过于复杂后，将时间管理简化为哪三个步骤？其中整理和复盘分别要做什么？另外请列出文中提到的两种可用于执行阶段的具体方法（并说明其核心规则/要点）。",
+      "relevant_chunk_ids": ["a4b5f3432c5643756317e431b731a954_18", "a4b5f3432c5643756317e431b731a954_21", "a4b5f3432c5643756317e431b731a954_17"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_056",
+      "source_file": "Result_23.csv",
+      "topic": "成长效率",
+      "question": "作者如何建议把个人成长方向与当前工作结合，才能受益最大化而不是徒劳？同时，为什么要进行工作沉淀/总结并构建个人知识体系，这套体系如何帮助你识别强项与欠缺并制定更有针对性的学习计划与未来规划？",
+      "relevant_chunk_ids": ["a4b5f3432c5643756317e431b731a954_12", "a4b5f3432c5643756317e431b731a954_33", "a4b5f3432c5643756317e431b731a954_35"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_057",
+      "source_file": "Result_24.csv",
+      "topic": "MyBatis源码",
+      "question": "在 MyBatis 中调用 `userMapper.selectById(1)` 时，从动态代理触发开始，到最终进入 `Executor.query(...)` 为止，核心方法调用链路依次是什么？请说明 `SqlSession.selectOne` 为什么会转到 `selectList`，以及 `statementId` 如何用于从 `Configuration` 中获取 `MappedStatement`。",
+      "relevant_chunk_ids": ["b5880e5caa81134d56cd355a0d845343_79", "b5880e5caa81134d56cd355a0d845343_94", "b5880e5caa81134d56cd355a0d845343_96", "b5880e5caa81134d56cd355a0d845343_99"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_058",
+      "source_file": "Result_24.csv",
+      "topic": "MyBatis源码",
+      "question": "MyBatis 的 `SqlSession.getMapper(UserMapper.class)` 为什么能返回一个没有实现类的接口对象？请结合 `MapperProxyFactory.newInstance` 与 `Proxy.newProxyInstance(...)` 说明代理对象是如何创建的，以及调用 `userMapper.selectById(...)` 时 `MapperProxy.invoke(...)` 如何转到 `MapperMethod.execute(...)`。",
+      "relevant_chunk_ids": ["b5880e5caa81134d56cd355a0d845343_69", "b5880e5caa81134d56cd355a0d845343_70", "b5880e5caa81134d56cd355a0d845343_73", "b5880e5caa81134d56cd355a0d845343_74"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_059",
+      "source_file": "Result_24.csv",
+      "topic": "MyBatis源码",
+      "question": "`Configuration.newExecutor(transaction, executorType)` 创建执行器时分为哪三个步骤？请说明如何根据 `ExecutorType(SIMPLE/REUSE/BATCH)` 选择具体 Executor、`cacheEnabled=true` 时如何用 `CachingExecutor` 做缓存装饰，以及最后如何通过 `interceptorChain.pluginAll(executor)` 植入插件代理逻辑。",
+      "relevant_chunk_ids": ["b5880e5caa81134d56cd355a0d845343_55", "b5880e5caa81134d56cd355a0d845343_56", "b5880e5caa81134d56cd355a0d845343_58", "b5880e5caa81134d56cd355a0d845343_59"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "test_060",
+      "source_file": "Result_24.csv",
+      "topic": "MyBatis源码",
+      "question": "MyBatis 二级缓存（Mapper 级别）在 `CachingExecutor.query(...)` 中是如何被读取/写入的？请指出进入二级缓存逻辑的关键判断条件（例如 `ms.getCache()`、`ms.isUseCache()`、`resultHandler` 等），说明二级缓存 `CacheKey` 由哪些维度共同构成以保证唯一性，并给出开启二级缓存所需的全局与 Mapper.xml 配置方式。",
+      "relevant_chunk_ids": ["b5880e5caa81134d56cd355a0d845343_101", "b5880e5caa81134d56cd355a0d845343_103", "b5880e5caa81134d56cd355a0d845343_105"],
+      "difficulty": "hard"
+    }
+  ]
+}

@@ -112,17 +112,16 @@ public class HybridSearchService {
                                         })
                                 ))
                         );
-                        // 必须命中关键词 + 权限过滤
-                        s.query(q -> q.bool(b -> b
-                                .must(mst -> mst.match(m -> m.field("textContent").query(query)))
-                        ));
+                        // 使用 match_all 作为主查询，不过滤 KNN 召回结果
+                        // BM25 的作用仅放到 rescore 阶段做重排加分
+                        s.query(q -> q.matchAll(ma -> ma));
 
                         // 第二阶段 BM25 rescore
                         s.rescore(r -> r
                                 .windowSize(recallK)
                                 .query(rq -> rq
-                                        .queryWeight(0.2d)               // 保留部分 KNN 分
-                                        .rescoreQueryWeight(1.0d)        // BM25 主导
+                                        .queryWeight(0.8d)               // KNN 语义相似度权重
+                                        .rescoreQueryWeight(0.2d)        // BM25 关键词匹配权重
                                         .query(rqq -> rqq.match(m -> m
                                                 .field("textContent")
                                                 .query(query)
@@ -171,8 +170,146 @@ public class HybridSearchService {
         }
     }
 
+    /*** 仅使用 KNN 向量相似度的带权限搜索方法（用于评测对比实验）
+     * 保留权限过滤，去掉关键词 match 过滤与 BM25 rescore
+     *
+     * @param query  查询字符串（仅用于生成查询向量）
+     * @param userId 用户ID
+     * @param topK   返回结果数量
+     * @return 搜索结果列表
+     */
+    public List<SearchResult> knnOnlySearchWithPermission(String query, String userId, int topK) {
+        logger.debug("开始纯KNN带权限搜索（评测用，不做降级），查询: {}, 用户ID: {}, topK: {}", query, userId, topK);
+
+        // 参数校验
+        if (topK <= 0) {
+            logger.warn("topK 参数无效: {}，返回空结果", topK);
+            return Collections.emptyList();
+        }
+
+        try {
+            // 获取用户有效的组织标签（包含层级关系）
+            List<String> userEffectiveTags = getUserEffectiveOrgTags(userId);
+            logger.debug("用户 {} 的有效组织标签: {}", userId, userEffectiveTags);
+
+            // 获取用户的数据库ID用于权限过滤
+            String userDbId = getUserDbId(userId);
+            logger.debug("用户 {} 的数据库ID: {}", userId, userDbId);
+
+            // 生成查询向量（纯 KNN 必需向量）
+            final List<Float> queryVector = embedToVectorList(query);
+            if (queryVector == null) {
+                logger.warn("向量生成失败，无法执行纯KNN检索，返回空结果（评测用纯KNN不做降级）");
+                return Collections.emptyList();
+            }
+
+            // 纯 KNN：k 为实际返回数量，numCandidates 为候选池大小
+            int numCandidates = topK * 30;
+            logger.debug("向量生成成功，开始执行纯KNN检索，k: {}, numCandidates: {}", topK, numCandidates);
+
+            SearchResponse<EsDocument> response = esClient.search(s -> {
+                s.index("knowledge_base");
+                // 纯 KNN 召回 + 权限过滤
+                s.knn(kn -> kn
+                        .field("vector")
+                        .queryVector(queryVector)
+                        .k(topK)
+                        .numCandidates(numCandidates)
+                        .filter(f -> f.bool(bf -> bf
+                                // 显式设置 minimumShouldMatch 防止权限泄漏
+                                .minimumShouldMatch("1")
+                                // 条件1: 用户可访问自己的文档
+                                .should(s1 -> s1.term(t -> t.field("userId").value(userDbId)))
+                                // 条件2: 公开文档
+                                .should(s2 -> s2.term(t -> t.field("public").value(true)))
+                                // 条件3: 组织标签
+                                .should(s3 -> {
+                                    if (userEffectiveTags.isEmpty()) {
+                                        return s3.matchNone(mn -> mn);
+                                    } else if (userEffectiveTags.size() == 1) {
+                                        return s3.term(t -> t.field("orgTag").value(userEffectiveTags.get(0)));
+                                    } else {
+                                        return s3.bool(inner -> {
+                                            userEffectiveTags.forEach(tag -> inner.should(sh2 -> sh2.term(t -> t.field("orgTag").value(tag))));
+                                            return inner;
+                                        });
+                                    }
+                                })
+                        ))
+                );
+                // 纯KNN：不添加 match query，不添加 BM25 rescore
+                s.size(topK);
+                return s;
+            }, EsDocument.class);
+
+            logger.debug("纯KNN查询执行完成，命中数量: {}, 最大分数: {}",
+                    response.hits().total().value(), response.hits().maxScore());
+
+            List<SearchResult> results = response.hits().hits().stream()
+                    .map(hit -> {
+                        assert hit.source() != null;
+                        EsDocument doc = hit.source();
+                        logger.debug("纯KNN搜索结果 - 文件: {}, 块: {}, 分数: {}, 内容: {}",
+                                doc.getFileMd5(), doc.getChunkId(), hit.score(),
+                                safeContentPreview(doc.getTextContent(), 50));
+                        return new SearchResult(
+                                doc.getFileMd5(),
+                                doc.getChunkId(),
+                                doc.getTextContent(),
+                                hit.score(),
+                                doc.getUserId(),
+                                doc.getOrgTag(),
+                                doc.isPublic()
+                        );
+                    })
+                    .toList();
+
+            logger.debug("返回纯KNN搜索结果数量: {}", results.size());
+            attachFileNames(results);
+            return results;
+        } catch (Exception e) {
+            logger.error("纯KNN带权限搜索失败", e);
+            return Collections.emptyList();
+        }
+    }
+
     /**
-     * 仅使用文本匹配的带权限搜索方法
+     * 仅使用 BM25 文本匹配的带权限搜索方法（用于评测对比实验）
+     * 保留权限过滤，不使用向量检索
+     *
+     * @param query  查询字符串
+     * @param userId 用户ID
+     * @param topK   返回结果数量
+     * @return 搜索结果列表
+     */
+    public List<SearchResult> bm25OnlySearchWithPermission(String query, String userId, int topK) {
+        logger.debug("开始纯BM25带权限搜索（评测用），查询: {}, 用户ID: {}, topK: {}", query, userId, topK);
+
+        // 参数校验
+        if (topK <= 0) {
+            logger.warn("topK 参数无效: {}，返回空结果", topK);
+            return Collections.emptyList();
+        }
+
+        try {
+            // 获取用户有效的组织标签（包含层级关系）
+            List<String> userEffectiveTags = getUserEffectiveOrgTags(userId);
+            logger.debug("用户 {} 的有效组织标签: {}", userId, userEffectiveTags);
+
+            // 获取用户的数据库ID用于权限过滤
+            String userDbId = getUserDbId(userId);
+            logger.debug("用户 {} 的数据库ID: {}", userId, userDbId);
+
+            // 调用内部纯文本搜索方法
+            return textOnlySearchWithPermission(query, userDbId, userEffectiveTags, topK);
+        } catch (Exception e) {
+            logger.error("纯BM25带权限搜索失败", e);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * 仅使用文本匹配的带权限搜索方法（内部方法）
      */
     private List<SearchResult> textOnlySearchWithPermission(String query, String userDbId, List<String> userEffectiveTags, int topK) {
         try {
@@ -192,6 +329,8 @@ public class HybridSearchService {
                                     // 权限过滤
                                     .filter(f -> f
                                             .bool(bf -> bf
+                                                    // 显式设置 minimumShouldMatch 防止权限泄漏
+                                                    .minimumShouldMatch("1")
                                                     // 条件1: 用户可以访问自己的文档
                                                     .should(s1 -> s1
                                                             .term(t -> t
@@ -233,7 +372,7 @@ public class HybridSearchService {
                                     )
                             )
                     )
-                    .minScore(0.3d)
+                    // 评测用：去掉 minScore 限制，确保能返回足够结果进行可比性评测
                     .size(topK),
                     EsDocument.class
             );
@@ -244,17 +383,18 @@ public class HybridSearchService {
             List<SearchResult> results = response.hits().hits().stream()
                     .map(hit -> {
                         assert hit.source() != null;
-                        logger.debug("纯文本搜索结果 - 文件: {}, 块: {}, 分数: {}, 内容: {}", 
-                            hit.source().getFileMd5(), hit.source().getChunkId(), hit.score(), 
-                            hit.source().getTextContent().substring(0, Math.min(50, hit.source().getTextContent().length())));
+                        EsDocument doc = hit.source();
+                        logger.debug("纯文本搜索结果 - 文件: {}, 块: {}, 分数: {}, 内容: {}",
+                            doc.getFileMd5(), doc.getChunkId(), hit.score(),
+                            safeContentPreview(doc.getTextContent(), 50));
                         return new SearchResult(
-                                hit.source().getFileMd5(),
-                                hit.source().getChunkId(),
-                                hit.source().getTextContent(),
+                                doc.getFileMd5(),
+                                doc.getChunkId(),
+                                doc.getTextContent(),
                                 hit.score(),
-                                hit.source().getUserId(),
-                                hit.source().getOrgTag(),
-                                hit.source().isPublic()
+                                doc.getUserId(),
+                                doc.getOrgTag(),
+                                doc.isPublic()
                         );
                     })
                     .toList();
@@ -449,6 +589,16 @@ public class HybridSearchService {
             logger.error("获取用户数据库ID失败: {}", e.getMessage(), e);
             throw new RuntimeException("获取用户数据库ID失败", e);
         }
+    }
+
+    /**
+     * 安全地获取文本内容摘要，防止 NPE
+     */
+    private String safeContentPreview(String content, int maxLength) {
+        if (content == null || content.isEmpty()) {
+            return "[空内容]";
+        }
+        return content.substring(0, Math.min(maxLength, content.length()));
     }
 
     private void attachFileNames(List<SearchResult> results) {

@@ -1,0 +1,219 @@
+{
+  "metadata": {
+    "total_questions": 30,
+    "created_at": "2024-01-15",
+    "description": "RAG检索评测测试集 - 语义改写版（口语化/模糊表达，用于测试向量检索优势）"
+  },
+  "testset": [
+    {
+      "id": "sem_001",
+      "original_id": "test_001",
+      "question": "写Java程序和跑Java程序分别需要装什么软件？那几个东西是什么关系？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_7", "870d8bce1a2f5629376f8a187e5d82d1_6"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "sem_002",
+      "original_id": "test_002",
+      "question": "为啥我在Windows上写的Java代码拿到Linux上也能跑？这是怎么做到的？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_2", "870d8bce1a2f5629376f8a187e5d82d1_6"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "sem_003",
+      "original_id": "test_003",
+      "question": "判断两个东西相不相等用双等号和用那个方法有啥区别？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_107"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "sem_004",
+      "original_id": "test_004",
+      "question": "复制一个对象的时候，里面嵌套的其他对象会不会也被复制一份？怎么才能完全复制？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_65", "870d8bce1a2f5629376f8a187e5d82d1_66", "870d8bce1a2f5629376f8a187e5d82d1_67"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_005",
+      "original_id": "test_005",
+      "question": "Java代码是直接翻译成机器码还是先变成中间格式再执行？中间有什么优化手段？",
+      "relevant_chunk_ids": ["870d8bce1a2f5629376f8a187e5d82d1_8"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_006",
+      "original_id": "test_006",
+      "question": "存键值对的那个容器，普通版和支持多线程的版本内部实现有啥不一样？新老版本的区别？",
+      "relevant_chunk_ids": ["15edb88896382317ecc339289b1689ae_5", "15edb88896382317ecc339289b1689ae_9", "15edb88896382317ecc339289b1689ae_6", "15edb88896382317ecc339289b1689ae_48"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "sem_007",
+      "original_id": "test_007",
+      "question": "那个可以动态增长的数组，空间不够用了怎么扩容？一次扩多少？怎么避免频繁扩容？",
+      "relevant_chunk_ids": ["15edb88896382317ecc339289b1689ae_41", "15edb88896382317ecc339289b1689ae_42"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_008",
+      "original_id": "test_008",
+      "question": "经常要按位置取数据用哪种容器好？经常要在中间插入删除用哪种？要线程安全呢？",
+      "relevant_chunk_ids": ["15edb88896382317ecc339289b1689ae_22", "15edb88896382317ecc339289b1689ae_19", "15edb88896382317ecc339289b1689ae_40", "15edb88896382317ecc339289b1689ae_33"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_009",
+      "original_id": "test_009",
+      "question": "那个保证同一时间只有一个线程能进去执行的关键字，底层是怎么实现的？有几种锁的状态？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_67", "620735ef7327d48dac6a7c7bf4fb6e57_71"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_010",
+      "original_id": "test_010",
+      "question": "那个能保证变量修改后其他线程立刻看到的关键字，为啥不能保证操作不被打断？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_100", "620735ef7327d48dac6a7c7bf4fb6e57_140"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "sem_011",
+      "original_id": "test_012",
+      "question": "管理一堆工作线程的那个东西，来了新任务是怎么决定要不要创建新线程的？闲置的线程什么时候回收？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_158", "620735ef7327d48dac6a7c7bf4fb6e57_160"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_012",
+      "original_id": "test_013",
+      "question": "每个线程都能有自己独立一份的那个变量存储机制，为啥容易造成内存泄漏？怎么避免？",
+      "relevant_chunk_ids": ["620735ef7327d48dac6a7c7bf4fb6e57_130", "620735ef7327d48dac6a7c7bf4fb6e57_132", "620735ef7327d48dac6a7c7bf4fb6e57_133"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_013",
+      "original_id": "test_014",
+      "question": "Java程序跑起来的时候内存是怎么划分的？哪块是线程共享的哪块是独立的？会报什么错误？",
+      "relevant_chunk_ids": ["4766ccc34b8d70bbb7bb738c8877cb7f_1", "4766ccc34b8d70bbb7bb738c8877cb7f_2", "4766ccc34b8d70bbb7bb738c8877cb7f_3"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_014",
+      "original_id": "test_015",
+      "question": "回收没用的对象有几种算法？各自是怎么做的？有啥优缺点？",
+      "relevant_chunk_ids": ["4766ccc34b8d70bbb7bb738c8877cb7f_53", "4766ccc34b8d70bbb7bb738c8877cb7f_58"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_015",
+      "original_id": "test_017",
+      "question": "数据库的索引可以怎么分类？主键索引和普通索引在存储上有啥区别？",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_50", "248f98865bfe639d7b88cf440a6d6fe6_51"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_016",
+      "original_id": "test_018",
+      "question": "数据库索引为啥用那种多叉树而不是二叉树？那种树有啥特点？范围查找为啥快？",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_68", "248f98865bfe639d7b88cf440a6d6fe6_70", "248f98865bfe639d7b88cf440a6d6fe6_74"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_017",
+      "original_id": "test_019",
+      "question": "数据库事务有几个隔离级别？分别能防止什么问题？会出现什么问题？",
+      "relevant_chunk_ids": ["248f98865bfe639d7b88cf440a6d6fe6_110", "248f98865bfe639d7b88cf440a6d6fe6_113"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_018",
+      "original_id": "test_022",
+      "question": "缓存里的数据过期了怎么删？内存不够用了怎么淘汰？有哪些淘汰策略？",
+      "relevant_chunk_ids": ["e71d249c53e07366b97eda1a47b18f19_52", "e71d249c53e07366b97eda1a47b18f19_54", "e71d249c53e07366b97eda1a47b18f19_55", "e71d249c53e07366b97eda1a47b18f19_56"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_019",
+      "original_id": "test_024",
+      "question": "缓存和数据库的数据怎么保持一致？先改哪个后改哪个？改失败了怎么补偿？",
+      "relevant_chunk_ids": ["e71d249c53e07366b97eda1a47b18f19_105", "e71d249c53e07366b97eda1a47b18f19_106", "e71d249c53e07366b97eda1a47b18f19_107", "e71d249c53e07366b97eda1a47b18f19_108"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "sem_020",
+      "original_id": "test_026",
+      "question": "控制反转和依赖注入是什么关系？切面编程为啥需要代理？有接口和没接口分别用什么代理？",
+      "relevant_chunk_ids": ["d2537bdd7ec1d5a859ce240a12de090b_5", "d2537bdd7ec1d5a859ce240a12de090b_12"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_021",
+      "original_id": "test_027",
+      "question": "为啥在同一个类里面调用加了事务注解的方法事务不生效？",
+      "relevant_chunk_ids": ["d2537bdd7ec1d5a859ce240a12de090b_43", "d2537bdd7ec1d5a859ce240a12de090b_44"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_022",
+      "original_id": "test_030",
+      "question": "操作系统为啥要分用户态和内核态？有什么操作必须在内核态才能做？",
+      "relevant_chunk_ids": ["b5ab17f3c2dcd6d157ace8a27f735aeb_2"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "sem_023",
+      "original_id": "test_031",
+      "question": "进程和线程有啥区别？为啥说线程更轻量？切换的时候开销差多少？",
+      "relevant_chunk_ids": ["b5ab17f3c2dcd6d157ace8a27f735aeb_4", "b5ab17f3c2dcd6d157ace8a27f735aeb_6"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "sem_024",
+      "original_id": "test_036",
+      "question": "两台电脑建立连接为啥要握手三次？每次分别干什么？双方状态怎么变化？",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_67", "c73aeb2945bc3d8caeb44ba4f6d95e99_68", "c73aeb2945bc3d8caeb44ba4f6d95e99_69"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_025",
+      "original_id": "test_037",
+      "question": "断开连接为啥要四次挥手？为啥比建立连接多一次？断开后为啥要等一会？",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_93", "c73aeb2945bc3d8caeb44ba4f6d95e99_94"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_026",
+      "original_id": "test_039",
+      "question": "可靠传输和不可靠传输的协议有啥区别？各自适合什么场景？",
+      "relevant_chunk_ids": ["c73aeb2945bc3d8caeb44ba4f6d95e99_110"],
+      "difficulty": "easy"
+    },
+    {
+      "id": "sem_027",
+      "original_id": "test_049",
+      "question": "某个服务挂了怎么防止拖垮其他服务？怎么快速失败并返回兜底结果？",
+      "relevant_chunk_ids": ["4a91121af7caba2c30b5a22c08b6b97b_53", "4a91121af7caba2c30b5a22c08b6b97b_54", "4a91121af7caba2c30b5a22c08b6b97b_55", "4a91121af7caba2c30b5a22c08b6b97b_58", "4a91121af7caba2c30b5a22c08b6b97b_59"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "sem_028",
+      "original_id": "test_050",
+      "question": "抢购系统怎么扛住瞬间的高流量？怎么防止卖超？缓存和数据库不一致怎么办？",
+      "relevant_chunk_ids": ["2752b2c7474cf13704eb9c468fe01d00_1", "2752b2c7474cf13704eb9c468fe01d00_2", "2752b2c7474cf13704eb9c468fe01d00_3", "2752b2c7474cf13704eb9c468fe01d00_4", "2752b2c7474cf13704eb9c468fe01d00_5"],
+      "difficulty": "hard"
+    },
+    {
+      "id": "sem_029",
+      "original_id": "test_051",
+      "question": "分布式环境下怎么实现一把锁让同一时间只有一个节点能拿到？怎么防止死锁和误删？",
+      "relevant_chunk_ids": ["2752b2c7474cf13704eb9c468fe01d00_11", "2752b2c7474cf13704eb9c468fe01d00_12", "2752b2c7474cf13704eb9c468fe01d00_13", "2752b2c7474cf13704eb9c468fe01d00_14"],
+      "difficulty": "medium"
+    },
+    {
+      "id": "sem_030",
+      "original_id": "test_052",
+      "question": "消息堆积消费不过来怎么办？加消费者有用吗？为啥消费者数量有上限？",
+      "relevant_chunk_ids": ["780735d233ecfba471b6c895f5e87f4d_35", "780735d233ecfba471b6c895f5e87f4d_36", "780735d233ecfba471b6c895f5e87f4d_39"],
+      "difficulty": "medium"
+    }
+  ]
+}

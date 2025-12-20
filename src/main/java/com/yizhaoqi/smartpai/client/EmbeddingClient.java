@@ -80,6 +80,10 @@ public class EmbeddingClient {
                 try {
                     String response = callApiWithResilience(sub,circuitBreaker,retry);
                     all.addAll(parseVectors(response));
+                    Thread.sleep(100);  // 速率限制：RPM 1800 = 30次/秒
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new RuntimeException("向量生成被中断", ie);
                 } catch (Exception batchError) {
                     // 文件场景：单批失败只记录警告，继续处理其他批次
                     if ("file".equals(scene)) {

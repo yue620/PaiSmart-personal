@@ -1,0 +1,317 @@
+{
+  "metadata": {
+    "description": "Enterprise Software Architecture Documentation - Designed for Embedding vs BM25 Testing",
+    "total_chunks": 50,
+    "design_principle": "Documents use formal/technical terminology, queries use casual/alternative expressions"
+  },
+  "corpus": [
+    {
+      "id": "chunk_001",
+      "content": "The authentication subsystem implements a stateless token-based verification mechanism utilizing JSON Web Tokens. Upon successful credential validation, the identity provider generates a cryptographically signed payload containing user claims, role assignments, and temporal validity constraints. This bearer token must accompany all subsequent API invocations via the Authorization header, enabling the resource server to validate request authenticity without maintaining server-side session state. Token refresh operations occur transparently when the access credential approaches expiration, leveraging a longer-lived refresh token stored securely in HTTP-only cookies."
+    },
+    {
+      "id": "chunk_002", 
+      "content": "The distributed caching layer employs Redis clusters configured in sentinel mode for high availability. Frequently accessed data objects undergo serialization and storage in the in-memory data structure store, significantly reducing database round-trips for read-heavy workloads. Cache invalidation follows a write-through strategy where mutations trigger immediate cache entry removal, ensuring consistency between the persistence layer and cached representations. Time-to-live configurations vary by data volatility, with static reference data persisting for extended durations while transactional data expires within minutes."
+    },
+    {
+      "id": "chunk_003",
+      "content": "Message-oriented middleware facilitates asynchronous inter-service communication through Apache Kafka topics. Producers emit domain events to partitioned topics, enabling parallel consumption by subscriber groups. The event-driven architecture decouples service dependencies, allowing independent scaling and deployment cycles. Dead letter queues capture processing failures for subsequent investigation and retry attempts. Exactly-once semantics are achieved through idempotent consumers and transactional outbox patterns, preventing duplicate processing during network partitions or consumer restarts."
+    },
+    {
+      "id": "chunk_004",
+      "content": "The container orchestration platform leverages Kubernetes for automated deployment, scaling, and management of containerized applications. Deployment manifests specify resource quotas, replica counts, and health check endpoints. Horizontal pod autoscalers dynamically adjust instance counts based on CPU utilization and custom metrics. Rolling update strategies ensure zero-downtime deployments by gradually replacing old pods with new versions while maintaining service availability. Persistent volume claims abstract storage provisioning, enabling stateful workloads to survive pod rescheduling."
+    },
+    {
+      "id": "chunk_005",
+      "content": "The observability stack comprises three pillars: distributed tracing, metrics aggregation, and centralized logging. Jaeger collectors receive trace spans from instrumented services, reconstructing request flows across microservice boundaries. Prometheus scrapers harvest time-series metrics exposed via standardized endpoints, feeding Grafana dashboards for visualization. The ELK stack ingests structured log events, enabling full-text search and anomaly detection across the entire application estate. Correlation identifiers propagate through all telemetry channels, facilitating unified incident investigation."
+    },
+    {
+      "id": "chunk_006",
+      "content": "Database connection pooling optimizes resource utilization by maintaining a reservoir of pre-established connections. HikariCP manages the connection lifecycle, validating idle connections through lightweight keepalive queries. Pool sizing follows the formula: connections = (core_count * 2) + effective_spindle_count, balancing throughput against resource contention. Connection leak detection monitors unreturned connections exceeding configurable thresholds, logging stack traces for diagnostic purposes. Prepared statement caching reduces query parsing overhead for frequently executed parameterized queries."
+    },
+    {
+      "id": "chunk_007",
+      "content": "The API gateway serves as the unified entry point for all client requests, implementing cross-cutting concerns including rate limiting, request transformation, and protocol translation. Circuit breaker patterns prevent cascade failures by temporarily halting requests to degraded downstream services. Request routing leverages path-based and header-based matching rules, directing traffic to appropriate backend services. TLS termination occurs at the gateway layer, offloading cryptographic operations from application instances. Response compression reduces bandwidth consumption for large payload transfers."
+    },
+    {
+      "id": "chunk_008",
+      "content": "The search infrastructure utilizes Elasticsearch for full-text retrieval and faceted navigation. Documents undergo analysis pipelines comprising tokenization, stemming, and synonym expansion before index storage. Relevance scoring combines TF-IDF weighting with field boosting to prioritize title matches over body content. Aggregation queries power drill-down filters, computing term frequencies and numeric ranges across result sets. Index aliases enable zero-downtime reindexing by atomically switching query traffic between old and new indices."
+    },
+    {
+      "id": "chunk_009",
+      "content": "Continuous integration pipelines automate build, test, and artifact publication workflows. Git push events trigger Jenkins jobs executing Maven lifecycle phases including compilation, unit testing, and static analysis. SonarQube quality gates enforce coverage thresholds and coding standard compliance, blocking promotion of substandard code. Docker image construction follows multi-stage builds, minimizing production image footprint by excluding build-time dependencies. Artifact repositories host versioned binaries, enabling reproducible deployments across environments."
+    },
+    {
+      "id": "chunk_010",
+      "content": "The security perimeter implements defense-in-depth through multiple protective layers. Web application firewalls inspect inbound traffic for injection attacks, cross-site scripting, and request smuggling attempts. Network segmentation isolates sensitive workloads within private subnets, restricting lateral movement. Secret management solutions like HashiCorp Vault provision dynamic credentials with automatic rotation, eliminating long-lived secrets in configuration files. Penetration testing occurs quarterly, with findings prioritized by CVSS severity scores."
+    },
+    {
+      "id": "chunk_011",
+      "content": "Load balancing algorithms distribute incoming requests across healthy backend instances. Round-robin selection provides uniform distribution for homogeneous server pools, while weighted algorithms account for varying instance capacities. Least-connections routing directs traffic to instances with minimal active requests, optimizing response times during uneven load distribution. Health probes continuously verify endpoint availability, automatically removing unresponsive instances from rotation. Session affinity configurations route subsequent requests from the same client to consistent backends when stateful processing is required."
+    },
+    {
+      "id": "chunk_012",
+      "content": "The data serialization layer employs Protocol Buffers for compact binary encoding of structured messages. Schema definitions specify field types, optionality, and default values, enabling forward and backward compatible evolution. Generated code provides type-safe accessors across multiple programming languages, eliminating manual parsing errors. Compared to JSON representations, protobuf payloads exhibit significantly reduced size and faster serialization throughput, critical for high-volume inter-service communication. Schema registries maintain version history, preventing incompatible changes from reaching production."
+    },
+    {
+      "id": "chunk_013",
+      "content": "Failure recovery mechanisms ensure system resilience through automated remediation. Liveness probes detect hung processes, triggering container restarts before manual intervention becomes necessary. Readiness probes gate traffic routing, preventing requests from reaching instances still initializing dependencies. Backup procedures execute nightly, storing encrypted snapshots in geographically distributed object storage. Recovery time objectives specify maximum acceptable downtime, driving infrastructure redundancy decisions. Chaos engineering experiments validate failure handling by deliberately injecting faults into production systems."
+    },
+    {
+      "id": "chunk_014",
+      "content": "The event sourcing pattern persists domain state as an immutable sequence of state-changing events rather than current-state snapshots. Event stores append new entries without modifying existing records, enabling complete audit trails and temporal queries. Projection handlers materialize read-optimized views by replaying events through reducer functions. Snapshots periodically checkpoint aggregate state, bounding replay duration for long-lived entities. This approach naturally supports regulatory compliance requirements mandating comprehensive change history retention."
+    },
+    {
+      "id": "chunk_015",
+      "content": "Memory management in JVM-based applications requires careful garbage collection tuning. The G1 collector divides heap into equally-sized regions, prioritizing collection of regions with highest reclaimable space. Pause time targets guide collector behavior, trading throughput for latency consistency. Young generation sizing affects promotion rates to tenured space, impacting full GC frequency. Native memory tracking identifies off-heap consumption by direct buffers and JNI allocations. Memory leak detection involves comparing heap dumps captured before and after suspected leak periods."
+    },
+    {
+      "id": "chunk_016",
+      "content": "The content delivery network accelerates static asset delivery through geographically distributed edge caches. Origin servers upload assets during deployment, populating edge locations through pull-based or push-based propagation. Cache-Control headers specify maximum age and revalidation requirements, balancing freshness against cache hit rates. Purge APIs enable immediate invalidation of stale content following updates. Edge computing capabilities execute lightweight transformations at the network periphery, reducing origin server load and improving end-user latency."
+    },
+    {
+      "id": "chunk_017",
+      "content": "Database replication strategies balance durability, availability, and performance requirements. Synchronous replication guarantees zero data loss by awaiting replica acknowledgment before commit confirmation, at the cost of increased write latency. Asynchronous replication minimizes primary impact but risks data loss during failover. Semi-synchronous modes require acknowledgment from at least one replica, providing intermediate guarantees. Read replicas offload analytical queries from the primary, enabling horizontal read scaling. Conflict resolution policies handle divergent writes in multi-primary configurations."
+    },
+    {
+      "id": "chunk_018",
+      "content": "The feature flag system enables runtime behavior modification without code deployment. Flag evaluations consider user attributes, percentage rollouts, and environment context to determine variant selection. Gradual rollouts expose new functionality to increasing user percentages, enabling controlled risk introduction. Kill switches provide immediate feature deactivation when issues emerge in production. Flag lifecycle management includes sunset dates and ownership assignments, preventing flag accumulation. A/B testing integrations connect flag variants to analytics platforms for impact measurement."
+    },
+    {
+      "id": "chunk_019",
+      "content": "Cross-site request forgery protection employs the synchronizer token pattern. Server-side session state maintains a cryptographically random token, embedded in forms as a hidden field. Subsequent form submissions include the token, validated against the session-stored value before processing. Double-submit cookie variations eliminate server-side state by comparing cookie and header values. SameSite cookie attributes provide additional protection by restricting cross-origin cookie transmission. Stateless implementations derive tokens from session identifiers using HMAC signatures."
+    },
+    {
+      "id": "chunk_020",
+      "content": "The batch processing framework handles high-volume data transformations through partitioned parallel execution. Job specifications define reader, processor, and writer components connected in sequential pipelines. Chunk-oriented processing commits transactions after configurable item counts, balancing throughput against failure recovery granularity. Restart capabilities resume interrupted jobs from the last successful checkpoint, avoiding redundant reprocessing. Scheduler integrations trigger jobs based on cron expressions or upstream dependencies. Execution metrics feed monitoring dashboards tracking item throughput and error rates."
+    },
+    {
+      "id": "chunk_021",
+      "content": "Network latency optimization employs multiple strategies at different stack layers. TCP connection pooling eliminates handshake overhead for frequently accessed endpoints. HTTP/2 multiplexing transmits concurrent requests over single connections, avoiding head-of-line blocking. DNS prefetching resolves domain names before navigation, hiding resolution latency. Edge computing relocates processing closer to end users, reducing round-trip distances. Binary protocols compress payloads more effectively than textual alternatives, minimizing transmission duration."
+    },
+    {
+      "id": "chunk_022",
+      "content": "The workflow orchestration engine coordinates complex business processes spanning multiple services. Process definitions specify sequential, parallel, and conditional execution paths through visual modeling tools. Task assignment queues route work items to appropriate handlers based on skills and availability. Timeout configurations trigger escalation procedures when tasks exceed expected durations. Compensation logic reverses completed steps when subsequent operations fail, maintaining transactional consistency. Audit logs capture state transitions, supporting compliance investigations and process optimization."
+    },
+    {
+      "id": "chunk_023",
+      "content": "Input validation occurs at multiple architectural boundaries to prevent malicious data propagation. Type coercion ensures incoming values conform to expected formats before business logic processing. Length constraints prevent buffer overflow attacks and database column truncation. Whitelist validation permits only explicitly approved patterns, rejecting unexpected input variations. Sanitization routines escape or remove potentially dangerous characters from user-provided content. Validation error messages avoid exposing internal system details that could aid attackers."
+    },
+    {
+      "id": "chunk_024",
+      "content": "The recommendation engine leverages collaborative filtering algorithms to surface relevant content. User-item interaction matrices capture historical engagement patterns including views, purchases, and ratings. Matrix factorization techniques decompose sparse interaction data into dense latent factor representations. Similarity computations identify users with comparable preferences or items with overlapping audiences. Real-time scoring pipelines blend collaborative signals with content-based features for hybrid recommendations. Cold-start strategies employ popularity-based suggestions until sufficient interaction data accumulates."
+    },
+    {
+      "id": "chunk_025",
+      "content": "Thread pool sizing significantly impacts application throughput under concurrent workloads. Compute-bound tasks benefit from pools sized to available processor cores, minimizing context switch overhead. I/O-bound operations tolerate larger pools compensating for blocking wait periods. Work-stealing algorithms rebalance tasks across threads, improving utilization when task durations vary. Fork-join decomposition parallelizes recursive algorithms through automatic task splitting. Thread-local storage eliminates synchronization overhead for frequently accessed per-thread state."
+    },
+    {
+      "id": "chunk_026",
+      "content": "Schema migration tools manage database structure evolution alongside application code changes. Version-controlled migration scripts apply incremental modifications through forward and rollback operations. Baseline captures establish initial state for databases predating migration tool adoption. Checksum validation detects unauthorized manual modifications to previously applied migrations. Out-of-order execution handles parallel development branches merging non-sequential versions. Shadow table techniques enable online schema changes without extended locking on high-traffic tables."
+    },
+    {
+      "id": "chunk_027",
+      "content": "The notification subsystem delivers alerts through multiple channels including email, SMS, and push notifications. Template engines render personalized content by interpolating recipient-specific variables. Delivery scheduling respects timezone and preference configurations, avoiding inappropriate timing. Rate limiting prevents notification fatigue by aggregating frequent events into digest summaries. Delivery tracking captures send, open, and click events for engagement analytics. Unsubscribe management maintains suppression lists, ensuring regulatory compliance with communication preferences."
+    },
+    {
+      "id": "chunk_028",
+      "content": "Cryptographic key management follows strict lifecycle procedures from generation through destruction. Hardware security modules provide tamper-resistant key storage and cryptographic operations. Key rotation schedules limit exposure duration, reducing compromise impact windows. Envelope encryption protects data encryption keys with key-encrypting keys, enabling efficient rotation. Certificate authorities issue and revoke digital certificates binding public keys to verified identities. Key escrow arrangements enable authorized access recovery while preventing unauthorized decryption."
+    },
+    {
+      "id": "chunk_029",
+      "content": "The document processing pipeline extracts structured information from unstructured file uploads. Optical character recognition converts scanned images into machine-readable text. Natural language processing identifies named entities including persons, organizations, and locations. Classification models categorize documents by type, routing them to appropriate handling workflows. Extraction rules populate form fields from recognized patterns within document content. Quality assurance queues flag low-confidence extractions for human review and correction."
+    },
+    {
+      "id": "chunk_030",
+      "content": "Distributed transaction coordination ensures atomicity across multiple independent data stores. The saga pattern decomposes transactions into compensatable local operations with corresponding rollback procedures. Choreography-based sagas rely on event publication to trigger subsequent steps without central coordination. Orchestration-based sagas employ a dedicated coordinator service managing execution sequence. Two-phase commit protocols provide stronger consistency guarantees at the cost of blocking participants during voting. Eventually consistent approaches accept temporary inconsistency, converging through conflict resolution."
+    },
+    {
+      "id": "chunk_031",
+      "content": "Performance profiling identifies bottlenecks through systematic measurement and analysis. Sampling profilers periodically capture stack traces, reconstructing hot code paths with minimal overhead. Instrumentation profilers inject measurement code, providing precise timing at higher performance cost. Flame graphs visualize hierarchical time consumption, revealing optimization opportunities. Memory profilers track allocation patterns, identifying excessive object creation. Lock contention analysis detects synchronization bottlenecks limiting parallel throughput."
+    },
+    {
+      "id": "chunk_032",
+      "content": "The access control subsystem enforces authorization policies governing resource operations. Role-based access control aggregates permissions into assignable roles matching organizational responsibilities. Attribute-based policies evaluate request context including time, location, and resource sensitivity. Permission inheritance hierarchies reduce administrative overhead through group membership. Principle of least privilege restricts accounts to minimum necessary capabilities. Separation of duties prevents single actors from completing sensitive multi-step processes."
+    },
+    {
+      "id": "chunk_033",
+      "content": "Blue-green deployment strategies minimize release risk through parallel environment provisioning. The inactive environment receives new application versions, undergoing validation before traffic switching. Instant rollback capability reverts to the previous version by redirecting traffic to the unchanged environment. Database schema compatibility requirements constrain this approach, requiring backward-compatible migrations. Traffic shadowing validates new versions against production load before promotion. Canary releases direct small traffic percentages to new versions, detecting issues before full rollout."
+    },
+    {
+      "id": "chunk_034",
+      "content": "The pagination subsystem efficiently retrieves large result sets through incremental fetching. Offset-based pagination specifies starting position and page size, enabling random access at the cost of performance degradation for deep pages. Cursor-based approaches encode last-retrieved item identifiers, maintaining consistent results during concurrent modifications. Keyset pagination leverages indexed columns for efficient range queries without offset scanning. Total count queries execute separately to avoid full table scans when counts are optional. Infinite scroll implementations prefetch subsequent pages anticipating user navigation."
+    },
+    {
+      "id": "chunk_035",
+      "content": "Service mesh architectures abstract networking concerns from application code. Sidecar proxies intercept all network traffic, implementing retry logic, circuit breaking, and load balancing. Mutual TLS authenticates service identities without application-level certificate management. Traffic policies control routing, splitting, and mirroring for deployment strategies and testing. Observability integrations automatically instrument distributed tracing without code modification. Control plane components manage proxy configuration, propagating policy updates across the mesh."
+    },
+    {
+      "id": "chunk_036",
+      "content": "The audit logging framework captures security-relevant events for compliance and forensic purposes. Structured log formats include actor identity, action performed, resource affected, and outcome status. Tamper-evident storage prevents modification of historical records through append-only writes and cryptographic chaining. Retention policies balance storage costs against regulatory requirements specifying minimum preservation periods. Log aggregation centralizes entries from distributed sources, enabling cross-system correlation. Alerting rules detect suspicious patterns including privilege escalation and bulk data access."
+    },
+    {
+      "id": "chunk_037",
+      "content": "Query optimization transforms declarative SQL into efficient execution plans. Cost-based optimizers estimate operation expenses using table statistics and index availability. Join ordering significantly impacts performance, with optimal sequences varying by data distribution. Index selection balances read performance gains against write overhead and storage consumption. Query plan caching eliminates repeated optimization overhead for parameterized statements. Execution plan analysis reveals inefficient operations including table scans and hash joins on large datasets."
+    },
+    {
+      "id": "chunk_038",
+      "content": "The configuration management system externalizes environment-specific settings from application binaries. Hierarchical property sources establish precedence from defaults through environment overrides. Dynamic configuration enables runtime adjustment without restart through polling or push mechanisms. Feature environments maintain isolated configuration sets for testing and staging purposes. Encryption protects sensitive values at rest, with decryption occurring during property resolution. Configuration validation detects missing or malformed settings during application startup."
+    },
+    {
+      "id": "chunk_039",
+      "content": "Rate limiting algorithms protect services from excessive request volumes. Token bucket implementations permit burst capacity while enforcing average rate constraints. Sliding window counters provide more uniform rate limiting without bucket refill spikes. Distributed rate limiting coordinates limits across multiple service instances through shared state stores. Response headers communicate remaining quota and reset timing, enabling client-side throttling. Graduated penalties escalate blocking duration for persistent offenders."
+    },
+    {
+      "id": "chunk_040",
+      "content": "The file storage abstraction layer supports multiple backend implementations transparently. Local filesystem adapters serve development environments with minimal infrastructure. Cloud object storage integrations leverage S3-compatible APIs for production scalability. Content addressing through hash-based naming enables deduplication and integrity verification. Presigned URLs delegate download authorization to storage backends, offloading traffic from application servers. Lifecycle policies automatically archive or delete content based on age and access patterns."
+    },
+    {
+      "id": "chunk_041",
+      "content": "Dependency injection containers manage component lifecycle and wiring automatically. Constructor injection enforces mandatory dependencies through compiler-verified parameters. Setter injection supports optional dependencies with sensible defaults. Scope configurations control instance sharing from singleton through prototype patterns. Lazy initialization defers resource-intensive bean construction until first access. Conditional bean registration enables environment-specific implementations without code changes."
+    },
+    {
+      "id": "chunk_042",
+      "content": "The internationalization framework adapts application content for global audiences. Message bundles provide locale-specific text translations keyed by stable identifiers. Plural forms handle grammatical variations across languages with different pluralization rules. Date, time, and number formatters respect locale conventions for separators and ordering. Bidirectional text support accommodates right-to-left scripts including Arabic and Hebrew. Currency formatting combines amount display with appropriate symbol placement and decimal handling."
+    },
+    {
+      "id": "chunk_043",
+      "content": "Health check endpoints expose component status for infrastructure integration. Liveness endpoints confirm process responsiveness, triggering restart when unresponsive. Readiness endpoints verify dependency availability, gating traffic routing. Component-level checks validate database connectivity, cache availability, and external service health. Aggregate endpoints summarize overall system status from constituent component states. Authenticated health endpoints prevent information disclosure to unauthorized parties."
+    },
+    {
+      "id": "chunk_044",
+      "content": "The retry framework implements resilient request handling through configurable policies. Exponential backoff increases delays between attempts, preventing thundering herd effects. Maximum attempt limits prevent infinite retry loops consuming resources. Retry conditions specify which exceptions or status codes warrant additional attempts. Jitter randomizes delays, distributing retries across time to reduce collision probability. Circuit breaker integration suspends retries during confirmed outages, avoiding futile attempts."
+    },
+    {
+      "id": "chunk_045",
+      "content": "Data masking protects sensitive information in non-production environments. Format-preserving transformations maintain data structure while obscuring actual values. Consistent masking applies identical transformations to related records, preserving referential integrity. Production data subsets enable testing with realistic distributions without full dataset exposure. Synthetic data generation creates statistically similar records without any production data derivation. Role-based unmasking reveals original values to authorized analysts when necessary."
+    },
+    {
+      "id": "chunk_046",
+      "content": "The search autocomplete system provides type-ahead suggestions for query refinement. Prefix matching retrieves terms beginning with entered characters from inverted indices. Edge n-gram tokenization enables efficient prefix queries without wildcard performance penalties. Suggestion ranking combines popularity signals with personalization factors. Completion contexts filter suggestions by category, location, or other facets. Debouncing delays backend requests until typing pauses, reducing unnecessary query volume."
+    },
+    {
+      "id": "chunk_047",
+      "content": "Background job scheduling coordinates deferred and recurring task execution. Persistent job stores survive application restarts, preventing scheduled work loss. Cluster coordination prevents duplicate execution when multiple instances share job configurations. Priority queues expedite urgent tasks ahead of routine processing. Job dependencies ensure prerequisite completion before dependent task execution. Execution history enables trend analysis and capacity planning for job infrastructure."
+    },
+    {
+      "id": "chunk_048",
+      "content": "The API versioning strategy enables interface evolution without breaking existing consumers. URL path versioning embeds version identifiers in endpoint addresses. Header-based versioning extracts version from custom request headers, maintaining clean URLs. Content negotiation uses media type parameters for version specification. Deprecation notices warn consumers of impending version retirement. Compatibility shims translate between version formats, reducing backend implementation burden."
+    },
+    {
+      "id": "chunk_049",
+      "content": "Memory cache eviction policies balance hit rates against resource constraints. Least recently used strategies remove items with oldest access timestamps. Least frequently used alternatives prioritize retention of popular items. Time-to-live expiration ensures cache freshness for volatile data. Size-based eviction triggers when total memory consumption exceeds configured thresholds. Write-behind caching defers persistence updates, improving write throughput at durability risk."
+    },
+    {
+      "id": "chunk_050",
+      "content": "The webhook subsystem delivers event notifications to external subscriber endpoints. Registration APIs accept callback URLs with optional secret tokens for signature verification. Delivery attempts include configurable retry schedules with exponential backoff. Payload signatures enable recipients to verify message authenticity and integrity. Dead letter storage preserves undeliverable events for investigation and manual replay. Subscription management interfaces enable consumers to modify or cancel registrations."
+    }
+  ],
+  "queries": [
+    {"id": "q001", "target": "chunk_001", "query": "How do I keep users logged in without storing sessions on the server?"},
+    {"id": "q002", "target": "chunk_001", "query": "What happens when the login token expires?"},
+    {"id": "q003", "target": "chunk_002", "query": "How to make the database faster by storing frequently used data in memory?"},
+    {"id": "q004", "target": "chunk_002", "query": "When should cached data be deleted after updating the database?"},
+    {"id": "q005", "target": "chunk_003", "query": "How do microservices talk to each other without waiting for responses?"},
+    {"id": "q006", "target": "chunk_003", "query": "What happens to messages that fail to process?"},
+    {"id": "q007", "target": "chunk_003", "query": "How to prevent the same message from being handled twice?"},
+    {"id": "q008", "target": "chunk_004", "query": "How to automatically add more servers when traffic increases?"},
+    {"id": "q009", "target": "chunk_004", "query": "How to update the app without any downtime?"},
+    {"id": "q010", "target": "chunk_005", "query": "How to track a request as it passes through multiple services?"},
+    {"id": "q011", "target": "chunk_005", "query": "How to collect and visualize system performance data?"},
+    {"id": "q012", "target": "chunk_006", "query": "Why is my app running out of database connections?"},
+    {"id": "q013", "target": "chunk_006", "query": "How many database connections should I configure?"},
+    {"id": "q014", "target": "chunk_007", "query": "How to protect backend services when one of them is failing?"},
+    {"id": "q015", "target": "chunk_007", "query": "Where should I handle things like rate limiting that apply to all APIs?"},
+    {"id": "q016", "target": "chunk_008", "query": "How does the search box find relevant documents?"},
+    {"id": "q017", "target": "chunk_008", "query": "How to update search data without taking the system offline?"},
+    {"id": "q018", "target": "chunk_009", "query": "How to automatically test and build code when developers push changes?"},
+    {"id": "q019", "target": "chunk_009", "query": "How to prevent bad code from being deployed?"},
+    {"id": "q020", "target": "chunk_010", "query": "How to protect the app from hackers and SQL injection?"},
+    {"id": "q021", "target": "chunk_010", "query": "Where should I store passwords and API keys securely?"},
+    {"id": "q022", "target": "chunk_011", "query": "How to distribute traffic evenly across multiple servers?"},
+    {"id": "q023", "target": "chunk_011", "query": "What happens when one of the backend servers goes down?"},
+    {"id": "q024", "target": "chunk_012", "query": "How to make API communication faster with smaller message sizes?"},
+    {"id": "q025", "target": "chunk_012", "query": "How to change the data format without breaking old clients?"},
+    {"id": "q026", "target": "chunk_013", "query": "How does the system automatically restart crashed processes?"},
+    {"id": "q027", "target": "chunk_013", "query": "How to test if the system can handle failures?"},
+    {"id": "q028", "target": "chunk_014", "query": "How to keep a complete history of all data changes?"},
+    {"id": "q029", "target": "chunk_014", "query": "How to query what the data looked like at a specific point in time?"},
+    {"id": "q030", "target": "chunk_015", "query": "Why is my Java application using too much memory?"},
+    {"id": "q031", "target": "chunk_015", "query": "How to reduce pause times when cleaning up unused memory?"},
+    {"id": "q032", "target": "chunk_016", "query": "How to make website images and files load faster globally?"},
+    {"id": "q033", "target": "chunk_016", "query": "How to update cached files immediately after deployment?"},
+    {"id": "q034", "target": "chunk_017", "query": "How to set up a backup database that takes over if the main one fails?"},
+    {"id": "q035", "target": "chunk_017", "query": "How to scale database reads by adding more servers?"},
+    {"id": "q036", "target": "chunk_018", "query": "How to turn features on or off without deploying new code?"},
+    {"id": "q037", "target": "chunk_018", "query": "How to release new features to only some users first?"},
+    {"id": "q038", "target": "chunk_019", "query": "How to prevent attackers from making requests on behalf of logged-in users?"},
+    {"id": "q039", "target": "chunk_020", "query": "How to process millions of records efficiently?"},
+    {"id": "q040", "target": "chunk_020", "query": "How to resume a failed data processing job from where it stopped?"},
+    {"id": "q041", "target": "chunk_021", "query": "Why are my API calls so slow and how to speed them up?"},
+    {"id": "q042", "target": "chunk_022", "query": "How to coordinate a business process that involves multiple steps and services?"},
+    {"id": "q043", "target": "chunk_022", "query": "What if one step fails in a multi-step process?"},
+    {"id": "q044", "target": "chunk_023", "query": "How to protect against malicious user input?"},
+    {"id": "q045", "target": "chunk_024", "query": "How to show users products they might be interested in?"},
+    {"id": "q046", "target": "chunk_024", "query": "What to recommend to new users with no history?"},
+    {"id": "q047", "target": "chunk_025", "query": "How many threads should I use for parallel processing?"},
+    {"id": "q048", "target": "chunk_026", "query": "How to update database tables safely when deploying new code?"},
+    {"id": "q049", "target": "chunk_027", "query": "How to send emails and push notifications to users?"},
+    {"id": "q050", "target": "chunk_027", "query": "How to stop sending too many notifications to users?"},
+    {"id": "q051", "target": "chunk_028", "query": "How to manage encryption keys and rotate them regularly?"},
+    {"id": "q052", "target": "chunk_029", "query": "How to extract text from scanned PDF documents?"},
+    {"id": "q053", "target": "chunk_030", "query": "How to make sure related updates across databases either all succeed or all fail?"},
+    {"id": "q054", "target": "chunk_030", "query": "How to undo completed steps when a later step fails?"},
+    {"id": "q055", "target": "chunk_031", "query": "How to find out why my code is running slowly?"},
+    {"id": "q056", "target": "chunk_031", "query": "What tool should I use to find memory problems?"},
+    {"id": "q057", "target": "chunk_032", "query": "How to control who can access what in the system?"},
+    {"id": "q058", "target": "chunk_032", "query": "How to give users only the minimum permissions they need?"},
+    {"id": "q059", "target": "chunk_033", "query": "How to deploy safely with the ability to quickly roll back?"},
+    {"id": "q060", "target": "chunk_033", "query": "How to test new code with real traffic before full release?"},
+    {"id": "q061", "target": "chunk_034", "query": "How to load large lists of data without slowing down?"},
+    {"id": "q062", "target": "chunk_034", "query": "How to handle data that changes while users are paging through it?"},
+    {"id": "q063", "target": "chunk_035", "query": "How to handle networking code like retries and timeouts without changing app code?"},
+    {"id": "q064", "target": "chunk_035", "query": "How to secure service-to-service communication automatically?"},
+    {"id": "q065", "target": "chunk_036", "query": "How to record who did what for security compliance?"},
+    {"id": "q066", "target": "chunk_036", "query": "How to prevent audit logs from being tampered with?"},
+    {"id": "q067", "target": "chunk_037", "query": "Why is my SQL query slow and how to make it faster?"},
+    {"id": "q068", "target": "chunk_037", "query": "How does the database decide how to execute a query?"},
+    {"id": "q069", "target": "chunk_038", "query": "How to manage different settings for development, staging, and production?"},
+    {"id": "q070", "target": "chunk_038", "query": "How to change configuration without restarting the app?"},
+    {"id": "q071", "target": "chunk_039", "query": "How to prevent users from making too many requests?"},
+    {"id": "q072", "target": "chunk_039", "query": "How to protect APIs from being overwhelmed?"},
+    {"id": "q073", "target": "chunk_040", "query": "How to store uploaded files in a way that works locally and in the cloud?"},
+    {"id": "q074", "target": "chunk_040", "query": "How to let users download files without going through the app server?"},
+    {"id": "q075", "target": "chunk_041", "query": "How to wire up components and their dependencies automatically?"},
+    {"id": "q076", "target": "chunk_042", "query": "How to translate the app for different languages?"},
+    {"id": "q077", "target": "chunk_042", "query": "How to show dates and numbers in the user's local format?"},
+    {"id": "q078", "target": "chunk_043", "query": "How do I check if my app is running correctly?"},
+    {"id": "q079", "target": "chunk_043", "query": "How does Kubernetes know when to restart my container?"},
+    {"id": "q080", "target": "chunk_044", "query": "How to automatically retry failed requests?"},
+    {"id": "q081", "target": "chunk_044", "query": "How to avoid overwhelming a struggling service with retries?"},
+    {"id": "q082", "target": "chunk_045", "query": "How to use production data for testing without exposing real customer information?"},
+    {"id": "q083", "target": "chunk_046", "query": "How to implement search suggestions as users type?"},
+    {"id": "q084", "target": "chunk_047", "query": "How to schedule tasks to run at specific times or intervals?"},
+    {"id": "q085", "target": "chunk_047", "query": "How to prevent the same scheduled job from running twice?"},
+    {"id": "q086", "target": "chunk_048", "query": "How to change APIs without breaking apps that use them?"},
+    {"id": "q087", "target": "chunk_048", "query": "How to let old and new API versions work at the same time?"},
+    {"id": "q088", "target": "chunk_049", "query": "What to delete first when the cache runs out of space?"},
+    {"id": "q089", "target": "chunk_050", "query": "How to notify external systems when something happens in my app?"},
+    {"id": "q090", "target": "chunk_050", "query": "How to make sure webhook notifications are actually delivered?"}
+  ],
+  "evaluation_notes": {
+    "why_embedding_wins": [
+      "Queries use casual language (e.g., 'running out of connections' vs 'connection pool exhaustion')",
+      "Queries describe problems (e.g., 'app is slow') while docs describe solutions (e.g., 'performance profiling')",
+      "Queries use synonyms (e.g., 'hackers' vs 'attackers', 'passwords' vs 'credentials')",
+      "Queries are questions while docs are declarative statements",
+      "Queries use common words (e.g., 'memory') while docs use technical terms (e.g., 'heap', 'GC')"
+    ],
+    "expected_bm25_failures": [
+      "q001: 'logged in' vs 'authentication', 'sessions' vs 'stateless'",
+      "q014: 'failing' vs 'circuit breaker'",
+      "q030: 'using too much memory' vs 'garbage collection tuning'",
+      "q045: 'interested in' vs 'collaborative filtering'",
+      "q055: 'running slowly' vs 'performance profiling'"
+    ]
+  }
+}
