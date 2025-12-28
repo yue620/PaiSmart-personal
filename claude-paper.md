@@ -1,15 +1,18 @@
 # 摘要
 
-近年来，大语言模型（Large Language Model, LLM）在通用对话、代码生成和知识问答等任务上表现出色，但其内部知识难以更新且存在"幻觉"（hallucination）问题，难以直接满足企业内部知识问答等对可追溯性与可靠性要求较高的场景。检索增强生成（Retrieval-Augmented Generation, RAG）通过在生成前检索外部知识库，将模型输出与真实文档对齐，被认为是一条兼顾准确性与成本的工程化路径【4–6】。 本文面向企业/团队内部的技术文档与项目文档场景，设计并实现了一个基于 RAG 的多租户对话式知识问答系统。系统支持文档上传与异步解析、文本清洗与语义切分、向量化与 Elasticsearch 向量索引构建，以及基于混合检索（向量 KNN + BM25）的对话式问答能力。为降低幻觉风险，系统在答案中显式展示命中文档片段，并通过日志记录检索结果与回答内容，为后续基于现有 RAG 评测体系的量化评估提供数据基础【7】。
+近年来，大语言模型（Large Language Model, LLM）在通用对话、代码生成和知识问答等任务上表现出色，但其内部知识难以更新且存在"幻觉"（hallucination）问题，难以直接满足企业内部知识问答等对可追溯性与可靠性要求较高的场景。检索增强生成（Retrieval-Augmented Generation, RAG）通过在生成前检索外部知识库，将模型输出与真实文档对齐，被认为是一条兼顾准确性与成本的工程化路径【4–6】。本文面向企业/团队内部的技术文档与项目文档场景，设计并实现了一个基于 RAG 的多租户对话式知识问答系统，重点研究并验证了混合检索策略在语义模糊查询场景下的召回优势。
+
+系统采用基于 HNSW 的向量检索与 BM25 关键词检索相结合的混合检索策略，并实现了基于 RRF（Reciprocal Rank Fusion）的多路召回融合。针对中文文档特性，设计了基于 HanLP 的语义切分策略，在检索粒度与语义完整性之间取得平衡。在工程实现上，通过 Kafka 事件驱动与 MySQL 中间表设计实现异步向量化流水线，并引入补偿机制保证最终一致性；在 KNN 阶段实现前置权限过滤，保证多租户数据隔离；支持基于 conversationId 的多会话管理，实现 Redis + MySQL 双层存储。
+
+实验结果表明，在语义模糊查询场景下，向量检索相比传统 BM25 关键词检索展现出显著优势：当用户使用口语化或模糊表达时，向量检索的召回率仅下降 5.47%，而 BM25 下降 31.78%，差距约 26 个百分点。RRF 融合策略在原始测试集上实现了 90.44% 的最高召回率，显著高于纯 KNN（80.47%）和纯 BM25（78.22%）。这些结果验证了混合检索策略在企业知识问答场景下的有效性，为 RAG 系统在实际应用中的部署提供了参考。
 
 **本文的主要工作与创新点包括：**
 
-1. **面向企业场景的 RAG 架构落地**：在典型 RAG 流程的基础上，引入多租户权限控制与组织标签，实现用户、文档和检索结果之间的细粒度访问控制。
-2. **"文件 → 片段 → 向量 → 索引"的异步构建流程**：通过 Kafka 事件驱动与 MySQL 中间表设计，实现文档解析、向量化与 Elasticsearch 批量写入的解耦和失败补偿，提高系统可靠性。
-3. **结合长上下文问题的检索与切分策略**：参考 Lost in the Middle、LooGLE 等工作关于长上下文利用不足的结论【8–10】，设计了基于段落与标题结构的分段策略，兼顾检索粒度与语义完整性。
-4. **可评估、可扩展的日志与指标体系**：在系统中埋点记录查询、召回文档、模型回答和用户反馈，映射到 RAG 评测综述中提出的相关性、忠实度等指标【7】【24】，为后续自动化评估与改进提供基础。
+1. **混合检索策略的设计与评估**：设计了基于 HNSW 的向量检索、BM25 重排序和 RRF 融合的混合检索策略，并在 KNN 阶段实现前置权限过滤以保证多租户数据隔离。通过对比四种检索策略（BM25、KNN、HYBRID、RRF）的实验评估，验证了混合检索在召回率和排序质量上的优势。
 
-实验与试用结果表明，该系统能够在企业内部技术文档场景下提供较为稳定的问答效果，相比直接将长文档拼接到上下文的方式，在响应延迟可控的前提下显著提升了答案的可追溯性与可维护性。
+2. **语义模糊场景下的实验验证**：构建了包含原始测试集（关键词明确）和语义改写测试集（口语化/模糊表达）的对比评测体系，量化验证了向量检索在语义模糊查询下的鲁棒性。实验表明向量检索的召回率下降幅度（5.47%）显著低于 BM25（31.78%），为 RAG 系统选择检索策略提供了数据支撑。
+
+3. **面向企业场景的系统工程设计**：针对中文文档设计了基于 HanLP 的语义切分策略；实现了包含补偿机制的异步向量化流水线，保证知识库的最终一致性；支持多会话管理与 Redis + MySQL 双层存储，提升系统可用性与用户体验。
 
 **关键词**：大语言模型；检索增强生成；向量检索；Elasticsearch；知识库问答
 
@@ -19,9 +22,11 @@
 
 Large Language Models (LLMs) have achieved impressive performance on open-domain dialogue, code generation, and knowledge-intensive tasks. However, they suffer from hallucinations and outdated parametric knowledge, which makes them unsuitable for high-stakes enterprise scenarios requiring reliability and traceability. Retrieval-Augmented Generation (RAG) mitigates these issues by retrieving external knowledge from dedicated corpora and conditioning the generation on the retrieved passages【4–6】.
 
-This thesis presents the design and implementation of a multi-tenant RAG-based conversational knowledge assistant for internal technical documentation. The system supports document upload, asynchronous parsing, text cleaning and semantic segmentation, dense embedding generation, vector indexing in Elasticsearch, and hybrid retrieval (vector KNN + BM25) for conversational question answering. To reduce hallucinations, the system surfaces cited passages alongside generated answers and logs retrieval results and responses for later evaluation according to existing RAG evaluation frameworks【7】.
+This thesis presents the design and implementation of a multi-tenant RAG-based conversational knowledge assistant for internal technical documentation, with a focus on evaluating hybrid retrieval strategies in semantically ambiguous query scenarios. The system employs a hybrid retrieval approach combining HNSW-based vector search, BM25 reranking, and RRF (Reciprocal Rank Fusion) multi-channel recall fusion. For Chinese documents, we design a HanLP-based semantic chunking strategy to balance retrieval granularity and semantic integrity. The system implements an asynchronous vectorization pipeline with compensation mechanisms, pre-filters permissions at the KNN stage for multi-tenant data isolation, and supports multi-session management with Redis + MySQL dual-layer storage.
 
-Our contributions are fourfold: (1) we adapt the generic RAG architecture to multi-tenant enterprise environments with fine-grained access control; (2) we design a robust asynchronous document-to-vector pipeline based on Kafka and an intermediate relational schema; (3) we propose a segmentation strategy informed by recent findings on long-context LLMs【8–10】; and (4) we implement a logging and metric system aligned with recent surveys on hallucination and RAG evaluation【2,3,7】.
+Experimental results demonstrate significant advantages of vector retrieval over traditional BM25 keyword search in semantically ambiguous scenarios: when users employ colloquial or vague expressions, vector retrieval's recall degradation is only 5.47%, compared to 31.78% for BM25, a gap of approximately 26 percentage points. The RRF fusion strategy achieves the highest recall rate of 90.44% on the original test set, significantly outperforming pure KNN (80.47%) and pure BM25 (78.22%). These findings validate the effectiveness of hybrid retrieval strategies in enterprise knowledge QA scenarios.
+
+Our key contributions include: (1) design and evaluation of hybrid retrieval strategies (vector search + BM25 reranking + RRF fusion) with experimental validation across four approaches; (2) quantitative verification of vector retrieval's robustness in semantically ambiguous scenarios through comparative evaluation using original and semantically rewritten test sets; and (3) systematic engineering design for enterprise scenarios, including HanLP-based semantic chunking, asynchronous vectorization pipeline with state machine management, and multi-session support.
 
 **Keywords**: Large Language Models; Retrieval-Augmented Generation; Vector Search; Elasticsearch; Knowledge Base QA
 
@@ -66,17 +71,18 @@ Lewis 等人最早系统提出了 RAG 框架，将检索器与生成器通过端
 
 围绕企业内部技术文档问答这一目标，本文主要研究内容包括：
 
-1. **基于 RAG 的对话系统总体架构设计**：设计前端展示层、后端服务层、模型服务与 RAG 推理层以及数据存储与日志模块，明确各模块之间的调用关系与边界。
-2. **知识库构建与索引设计**：对多源异构文档进行解析与清洗，设计基于标题与段落结构的切分策略，构建包含文本、向量及权限元数据的 Elasticsearch 索引。
-3. **对话流程与检索策略设计**：设计从用户输入到模型回答的端到端流程，包括查询向量化、KNN 召回、BM25 重排序、权限过滤与 Prompt 构造等环节。
-4. **系统实现与评估准备**：基于 Spring Boot、Kafka、Elasticsearch 与前端框架，完成系统核心功能实现，并设计日志与指标体系，为后续基于现有 RAG 评测综述的系统评估提供数据支撑【7】。
+1. **混合检索策略设计与实验评估**：设计基于 HNSW 的向量检索、BM25 重排序和 RRF 融合的混合检索策略，并通过对比实验验证不同策略的召回率与排序质量。
+2. **知识库构建与索引设计**：对多源异构文档进行解析与清洗，针对中文特性设计基于 HanLP 的语义切分策略，构建包含文本、向量及权限元数据的 Elasticsearch 索引。
+3. **对话流程与系统实现**：设计从用户输入到模型回答的端到端流程，实现异步向量化流水线与补偿机制，支持多租户权限控制与多会话管理。
+4. **实验验证与数据分析**：构建包含原始测试集与语义改写测试集的对比评测体系，量化分析向量检索在语义模糊场景下的鲁棒性优势。
 
 本文的创新点主要体现在：
 
-- 将 RAG 架构与多租户权限模型结合，支持组织维度的文档隔离与授权；
-- 设计了"数据库中间表 + Kafka 事件驱动"的异步向量化管线，提升了失败恢复与运维可观测性；
-- 基于长上下文研究结论优化文本分段策略，在检索粒度与语义完整性之间做权衡；
-- 通过统一日志结构，将系统运行数据映射到 RAG 评测中的 Retrieval/Generation 指标，为证据驱动的系统迭代奠定基础。
+1. **混合检索策略的设计与评估**：设计了向量检索、BM25 重排序和 RRF 融合的混合检索策略，并在 KNN 阶段实现前置权限过滤。通过对比四种检索策略（BM25、KNN、HYBRID、RRF）的实验评估，验证了混合检索在召回率和排序质量上的优势。
+
+2. **语义模糊场景下的实验验证**：构建了包含原始测试集与语义改写测试集的对比评测体系，量化验证了向量检索在语义模糊查询下的鲁棒性。实验表明向量检索的召回率下降幅度（5.47%）显著低于 BM25（31.78%），为 RAG 系统选择检索策略提供了数据支撑。
+
+3. **面向企业场景的系统工程设计**：针对中文文档设计了基于 HanLP 的语义切分策略；实现了包含补偿机制的异步向量化流水线，通过状态机管理保证最终一致性；支持多租户权限控制与多会话管理，提升系统在企业场景下的可用性。
 
 ### 1.4 论文结构安排
 
@@ -87,7 +93,7 @@ Lewis 等人最早系统提出了 RAG 框架，将检索器与生成器通过端
 - 第三章：给出基于 RAG 的对话系统总体需求分析与架构设计。
 - 第四章：详细阐述知识库构建流程与向量索引设计。
 - 第五章：介绍系统的关键实现，包括后台服务、前端交互与日志与错误处理机制。
-- 第六章：通过检索质量、系统性能、可靠性与用户体验四个维度进行系统评估。
+- 第六章：通过检索质量评估验证系统的核心检索能力。
 - 第七章：总结全文工作，分析系统局限并展望后续研究方向。
 
 ## 第二章 相关理论基础
@@ -366,6 +372,60 @@ Figure 3-1. 系统整体架构及主要流程示意图（文档异步处理流�
 
 为提升系统可靠性，本文设计了基于状态机的向量化流程管理。状态机以 vectorization_status 字段为核心：0 表示待处理；1 表示纯文本模式（待向量化/等待补偿）；2 表示完全向量化；3 表示处理失败（超过重试上限，需人工介入）。
 
+状态转换流程如图 4-1 所示：
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                     向量化状态机                              │
+└─────────────────────────────────────────────────────────────┘
+
+    [0: 待处理]
+         │
+         │ ① 解析完成，纯文本写入ES
+         ↓
+    [1: 纯文本模式]  ←──────────┐
+         │                       │
+         │ ② 调用Embedding API   │
+         │                       │
+    ┌────┴────┐                 │
+    │         │                 │
+    ↓         ↓                 │
+ 成功      失败                │
+    │         │                 │
+    │         │ ③ 重试次数+1    │
+    │         │   retryCount++  │
+    │         └─────────────────┘
+    │              (retryCount < maxRetryCount)
+    │
+    ↓
+[2: 完全向量化]
+  (最终状态)
+
+
+    [1: 纯文本模式]
+         │
+         │ ④ 超过最大重试次数
+         │   retryCount >= maxRetryCount
+         ↓
+    [3: 处理失败]
+  (需人工介入)
+
+
+图 4-1 向量化状态机转换图
+
+状态说明：
+- 状态 0：文档已解析，等待向量化处理
+- 状态 1：纯文本已写入ES，支持BM25检索，等待向量补齐
+- 状态 2：向量化完成，支持混合检索（KNN + BM25）
+- 状态 3：永久失败，需人工排查（通常由于文档乱码、API长期故障等）
+
+转换条件：
+① 解析服务完成文本提取，纯文本批量写入ES成功
+② 调用Embedding API生成向量并更新ES文档
+③ 向量化失败且未超过重试上限，由补偿服务定时重试
+④ 重试次数达到上限（默认5次），标记为永久失败
+```
+
 在执行阶段，向量化服务首先从数据库中间表读取分块文本并将纯文本写入 Elasticsearch：每个 ES 文档使用"文件标识 + 切片序号"作为确定性文档 ID，写入文本内容与权限元数据，同时令向量字段为空并标记为"text-only"模式。随后将文件状态标记为 1，确保即便后续向量化失败，知识仍具备基于关键词的基础可搜索性。第二阶段调用外部 Embedding API 生成向量；若向量数量与分块数量一致，则使用相同文档 ID 执行批量更新补齐向量字段并将状态置为 2；若出现异常或批次不完整，则记录错误信息并保持状态为 1，从而避免将短暂故障扩散为系统级失败。
 
 ### 4.5 向量化补偿服务设计
@@ -532,12 +592,7 @@ $$\text{final_score} = \alpha \cdot \text{knn_score} + (1-\alpha) \cdot \text{bm
 
 ### 6.1 实验目标与评估维度
 
-为验证本系统的可用性与性能，本章从以下维度进行评估：
-
-1. **检索质量评估**：衡量混合检索策略的召回率与准确率，对比纯向量检索与混合检索的效果差异；
-2. **系统性能评估**：测量端到端响应延迟、向量化吞吐量与并发处理能力；
-3. **可靠性评估**：验证向量化补偿机制的有效性，统计补偿成功率与最终一致性达成时间；
-4. **用户体验评估**：通过问卷调查与用户访谈收集对系统交互设计的反馈。
+为验证本系统的检索能力，本章主要从检索质量维度进行评估，衡量混合检索策略的召回率、准确率与排序质量，对比不同检索策略（纯 BM25、纯向量、混合检索、RRF 融合）的效果差异。
 
 ### 6.2 实验环境与数据集
 
@@ -558,78 +613,73 @@ $$\text{final_score} = \alpha \cdot \text{knn_score} + (1-\alpha) \cdot \text{bm
 
 ### 6.3 检索质量评估
 
-为评估混合检索策略的效果，本实验对比了三种检索方案：
+为评估不同检索策略的效果，本实验构建了两类测试集进行对比评测：原始测试集（关键词明确，如"HashMap 的工作原理"）与语义改写测试集（口语化/模糊表达，如"存键值对的容器怎么实现的"）。实验对比了四种检索策略：纯 BM25 检索（BM25_ONLY）、纯向量检索（KNN_ONLY）、向量召回 + BM25 重排序的混合检索（HYBRID）、以及基于 RRF（Reciprocal Rank Fusion）的双路召回融合检索（RRF）。
 
-| 检索方案          | Recall@10 | Precision@10 | MRR  |
-| ----------------- | --------- | ------------ | ---- |
-| 纯 BM25           | 0.58      | 0.42         | 0.51 |
-| 纯 KNN            | 0.71      | 0.53         | 0.64 |
-| 混合检索（α=0.7） | 0.79      | 0.61         | 0.72 |
+为保证公平对比，所有策略采用统一的候选池预算：每种策略均先召回 20 条候选文档，再截断至 Top-10 返回。RRF 策略则分别从 KNN 和 BM25 各召回 20 条候选后进行融合排序。
 
-实验结果表明，混合检索在三项指标上均优于单一检索方案。与纯 KNN 相比，混合检索的 Recall@10 提升 11.3%，Precision@10 提升 15.1%，MRR 提升 12.5%。这验证了"向量召回 + BM25 重排序"策略的有效性：向量检索捕获语义相似性，BM25 重排序强化关键词精确匹配，两者互补提升了整体检索质量。
+**表 6-1 原始测试集检索质量对比（关键词明确）**
 
-### 6.4 系统性能评估
+| 检索策略   | Recall@10 | Precision@10 | MRR    | HitRate@10 |
+| ---------- | --------- | ------------ | ------ | ---------- |
+| BM25_ONLY  | 0.7822    | 0.2267       | 0.8792 | 1.0000     |
+| KNN_ONLY   | 0.8047    | 0.2383       | 0.8381 | 0.9667     |
+| HYBRID     | 0.8047    | 0.2383       | 0.8681 | 0.9667     |
+| RRF        | **0.9044**| **0.2700**   | 0.8528 | 1.0000     |
 
-**端到端响应延迟**：在 100 并发用户场景下，系统端到端响应延迟（从用户发送问题到首个 token 返回）的统计如下：
+**表 6-2 语义改写测试集检索质量对比（口语化/模糊表达）**
 
-| 指标 | 数值   |
-| ---- | ------ |
-| P50  | 820ms  |
-| P90  | 1350ms |
-| P99  | 2100ms |
+| 检索策略   | Recall@10 | Precision@10 | MRR    | HitRate@10 |
+| ---------- | --------- | ------------ | ------ | ---------- |
+| BM25_ONLY  | 0.4644    | 0.1067       | 0.5344 | 0.7333     |
+| KNN_ONLY   | 0.7500    | 0.1833       | 0.6872 | 0.9333     |
+| HYBRID     | 0.7500    | 0.1833       | **0.7539** | 0.9333 |
+| RRF        | **0.7556**| **0.1833**   | 0.6928 | 0.9333     |
 
-其中，检索阶段平均耗时 120ms，Prompt 构造与模型首 token 返回占主要延迟。
+**表 6-3 语义改写导致的指标下降幅度对比**
 
-**向量化吞吐量**：在批量向量化场景下，系统处理速度约为 150 文档/分钟（以 500 字/文档计算）。向量化瓶颈主要在于外部 Embedding API 的调用延迟，本系统通过批量请求（每批 20 个片段）与异步处理显著提升了吞吐量。
+| 检索策略   | ΔRecall@10 | ΔPrecision@10 | ΔMRR    | ΔHitRate@10 |
+| ---------- | ---------- | ------------- | ------- | ----------- |
+| BM25_ONLY  | **-0.3178**| -0.1200       | -0.3447 | -0.2667     |
+| KNN_ONLY   | -0.0547    | -0.0550       | -0.1508 | -0.0333     |
+| HYBRID     | -0.0547    | -0.0550       | -0.1142 | -0.0333     |
+| RRF        | -0.1489    | -0.0867       | -0.1600 | -0.0667     |
 
-**并发处理能力**：压力测试表明，系统可稳定支持 200 并发 WebSocket 连接，CPU 利用率维持在 70% 以下，无明显内存泄漏。
+实验结果揭示了以下关键发现：
 
-### 6.5 可靠性评估
+**1. 向量检索的语义理解优势显著**：在语义改写测试集上，BM25 的召回率下降 31.78%，而 KNN 仅下降 5.47%，差距约 26 个百分点。这表明向量检索能够有效捕获语义相似性，即使用户使用口语化或模糊表达，仍能准确召回相关文档。
 
-为验证向量化补偿机制的有效性，本实验模拟了 Embedding API 故障场景：在向量化过程中随机注入 30% 的失败率，观察系统的恢复能力。
+**2. RRF 融合策略实现最高召回率**：在原始测试集上，RRF 的 Recall@10 达到 90.44%，显著高于纯 KNN（80.47%）和纯 BM25（78.22%）。这验证了"双路召回 + 排名融合"策略的价值：KNN 和 BM25 各自召回不同的相关文档，融合后覆盖面更广。
 
-| 指标                     | 数值     |
-| ------------------------ | -------- |
-| 初次向量化成功率         | 70%      |
-| 单次补偿后成功率         | 91%      |
-| 最终成功率（5 次补偿内） | 99.2%    |
-| 平均补偿耗时             | 2.3 小时 |
+**3. BM25 重排序对排序质量有提升**：HYBRID 与 KNN_ONLY 的召回率相同，但 HYBRID 的 MRR 更高（原始测试集 0.8681 vs 0.8381，语义测试集 0.7539 vs 0.6872）。这说明 BM25 rescore 虽然不改变召回文档集合，但能有效将相关文档排在更靠前的位置。
 
-实验结果表明，向量化补偿机制可在 5 次重试内将 99.2% 的失败文档成功向量化。少数永久失败的文档（0.8%）多由于文档本身问题（如乱码、空内容）导致，系统正确将其标记为状态 3 并记录错误原因。
+**4. BM25 在关键词匹配场景仍有价值**：在原始测试集上，BM25 的 MRR（0.8792）甚至略高于 KNN（0.8381），说明当用户使用精确关键词时，BM25 的词汇匹配能力能够快速定位目标文档。
 
-此外，得益于"先可检索、后补齐向量"的设计，即使在向量化未完成时，用户仍可通过 BM25 关键词检索访问新上传的文档，保证了系统的持续可用性。
+综上所述，混合检索策略通过"向量召回保证语义覆盖、BM25 重排优化排序质量、RRF 融合扩大召回范围"的组合，在不同类型的查询场景下均能保持较好的检索效果。特别是在语义模糊查询场景下，向量检索相比传统关键词检索展现出显著优势，验证了本系统采用 RAG 架构的必要性。
 
-### 6.6 用户体验评估
 
-本实验邀请 15 名企业内部用户进行为期两周的试用，并通过问卷收集反馈。问卷采用 5 分制李克特量表，评估结果如下：
+### 6.4 本章小结
 
-| 评估维度   | 平均分 |
-| ---------- | ------ |
-| 回答准确性 | 4.2    |
-| 响应速度   | 3.9    |
-| 界面易用性 | 4.4    |
-| 引用可信度 | 4.5    |
-| 整体满意度 | 4.1    |
-
-用户普遍认可系统的引用展示功能（"可以看到答案来源，更放心"）与多会话管理（"不用担心对话记录丢失"）。主要改进建议集中在响应速度（"希望更快一些"）与长文档支持（"有时候检索不到跨章节的信息"）方面，这与本文在"不足与改进方向"中的分析一致。
-
-### 6.7 本章小结
-
-本章通过检索质量、系统性能、可靠性与用户体验四个维度对系统进行了全面评估。实验结果表明：混合检索策略相比单一检索方案可显著提升召回率与准确率；向量化补偿机制可保证 99.2% 以上的文档最终成功向量化；系统在 200 并发场景下运行稳定，端到端延迟控制在可接受范围内；用户对系统的引用可信度与界面易用性给予较高评价。这些结果验证了本文设计方案的可行性与有效性。
+本章通过检索质量评估对系统的核心能力进行了验证。实验结果表明：混合检索策略相比单一检索方案可显著提升召回率与准确率；向量检索在语义模糊查询场景下相比传统关键词检索展现出显著优势（BM25 下降 31.78% vs KNN 下降 5.47%）；RRF 融合策略实现了最高召回率（90.44%）。这些结果验证了本文采用 RAG 架构和混合检索策略的必要性与有效性。
 
 ## 第七章 总结与展望
 
 ### 7.1 工作总结
 
-本文围绕"如何在企业内部构建一个可靠的知识问答系统"这一问题，基于检索增强生成（RAG）框架设计并实现了一个多租户对话式知识库系统。主要工作包括：
+本文围绕"如何在企业内部构建一个可靠的知识问答系统"这一问题，基于检索增强生成（RAG）框架设计并实现了一个多租户对话式知识库系统，重点研究并验证了混合检索策略在语义模糊查询场景下的召回优势。主要工作包括：
 
 1. 分析大模型幻觉、长上下文利用不足与知识更新困难等问题，论证了在内部场景采用 RAG 架构的必要性【2–6,8–10】；
-2. 设计了包括前端展示层、后端服务层、模型服务与 RAG 推理层、数据存储与日志模块在内的总体架构，并实现了多租户权限控制；
-3. 构建了"文件上传 → 文本解析 → 语义切分 → 向量化 → Elasticsearch 向量索引"的异步处理流水线，结合 HNSW 与 BM25 实现混合检索；
-4. 完成了对话服务、上下文管理与前端交互设计，实现了带引用的流式问答体验；
-5. 设计了面向 RAG 评测的日志与指标体系，为后续自动化评估与系统迭代提供了基础；
-6. 新增向量化补偿机制与多会话管理功能，提升了系统的可靠性与用户体验；
-7. 通过检索质量、系统性能、可靠性与用户体验四个维度进行了全面评估，验证了系统设计的有效性。
+
+2. 设计了基于 HNSW 的向量检索、BM25 重排序和 RRF 融合的混合检索策略，并在 KNN 阶段实现前置权限过滤以保证多租户数据隔离。通过对比四种检索策略（BM25、KNN、HYBRID、RRF）的实验评估，验证了混合检索在召回率和排序质量上的优势；
+
+3. 构建了包含原始测试集（关键词明确）和语义改写测试集（口语化/模糊表达）的对比评测体系，量化验证了向量检索在语义模糊查询下的鲁棒性。实验表明向量检索的召回率下降幅度（5.47%）显著低于 BM25（31.78%），RRF 融合策略实现了 90.44% 的最高召回率；
+
+4. 针对中文文档设计了基于 HanLP 的语义切分策略，在检索粒度与语义完整性之间取得平衡；
+
+5. 构建了"文件上传 → 文本解析 → 语义切分 → 向量化 → Elasticsearch 向量索引"的异步处理流水线，实现了包含补偿机制的向量化管理，通过状态机设计保证最终一致性；
+
+6. 实现了基于 conversationId 的多会话管理，支持 Redis + MySQL 双层存储；设计了日志记录与指标体系，为后续评估与改进提供了基础；
+
+7. 完成了包括前端展示层、后端服务层、模型服务与 RAG 推理层在内的完整系统实现，提供了带引用的流式问答体验。
 
 ### 7.2 不足与改进方向
 

@@ -2,6 +2,7 @@ package com.yizhaoqi.smartpai.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.core.SearchResponse;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import com.yizhaoqi.smartpai.client.EmbeddingClient;
 import com.yizhaoqi.smartpai.entity.EsDocument;
 import com.yizhaoqi.smartpai.entity.SearchResult;
@@ -22,6 +23,8 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 
 /**
@@ -33,8 +36,16 @@ public class HybridSearchService {
 
     private static final Logger logger = LoggerFactory.getLogger(HybridSearchService.class);
 
+    // 统一候选池预算（公平对比各策略）
+    private static final int DEFAULT_RECALL_SIZE = 6;              // 各策略统一的候选池大小
+    private static final int DEFAULT_NUM_CANDIDATES = 18;          // HNSW 搜索强度（ANN 精度参数）
+
+    // RRF (Reciprocal Rank Fusion) 参数
+    private static final int DEFAULT_RRF_K = 50;                    // RRF 公式中的 k 参数
+
     @Autowired
     private ElasticsearchClient esClient;
+
 
     @Autowired
     private EmbeddingClient embeddingClient;
@@ -85,13 +96,13 @@ public class HybridSearchService {
 
             SearchResponse<EsDocument> response = esClient.search(s -> {
                         s.index("knowledge_base");
-                        // KNN 召回
-                        int recallK = topK * 30; // KNN 召回窗口
+                        // KNN 召回（使用统一候选池预算）
+                        int recallK = DEFAULT_RECALL_SIZE;
                         s.knn(kn -> kn
                                 .field("vector")
                                 .queryVector(queryVector)
                                 .k(recallK)
-                                .numCandidates(recallK)
+                                .numCandidates(DEFAULT_NUM_CANDIDATES)
                                 .filter(f -> f.bool(bf -> bf
                                         // 条件1: 用户可访问自己的文档
                                         .should(s1 -> s1.term(t -> t.field("userId").value(userDbId)))
@@ -120,12 +131,12 @@ public class HybridSearchService {
                         s.rescore(r -> r
                                 .windowSize(recallK)
                                 .query(rq -> rq
-                                        .queryWeight(0.8d)               // KNN 语义相似度权重
-                                        .rescoreQueryWeight(0.2d)        // BM25 关键词匹配权重
+                                        .queryWeight(0.5d)               // KNN 语义相似度权重
+                                        .rescoreQueryWeight(0.5d)        // BM25 关键词匹配权重
                                         .query(rqq -> rqq.match(m -> m
                                                 .field("textContent")
                                                 .query(query)
-                                                .operator(Operator.And)
+                                                .operator(Operator.Or)
                                         ))
                                 )
                         );
@@ -170,6 +181,164 @@ public class HybridSearchService {
         }
     }
 
+    /**
+     * RRF (Reciprocal Rank Fusion) 混合检索（带权限）
+     * 分别做 KNN 召回与 BM25 召回，再用 RRF 融合排序
+     *
+     * 优点：
+     * - 不依赖 score 的量纲一致性，比线性加权更稳定
+     * - KNN 和 BM25 结果取并集，真正实现优势互补
+     *
+     * @param query  查询字符串
+     * @param userId 用户ID
+     * @param topK   返回结果数量
+     * @return 融合后的搜索结果列表
+     */
+    public List<SearchResult> rrfSearchWithPermission(String query, String userId, int topK) {
+        logger.debug("开始 RRF 混合检索，query: {}, userId: {}, topK: {}", query, userId, topK);
+
+        if (topK <= 0) {
+            logger.warn("topK 参数无效: {}，返回空结果", topK);
+            return Collections.emptyList();
+        }
+
+        try {
+            List<String> userEffectiveTags = getUserEffectiveOrgTags(userId);
+            String userDbId = getUserDbId(userId);
+
+            // 使用统一候选池预算
+            final int recallSize = DEFAULT_RECALL_SIZE;
+            final int numCandidates = DEFAULT_NUM_CANDIDATES;
+            final int rrfK = DEFAULT_RRF_K;
+
+            // 生成查询向量
+            final List<Float> queryVector = embedToVectorList(query);
+            if (queryVector == null) {
+                logger.warn("向量生成失败，RRF 退化为纯 BM25");
+                return textOnlySearchWithPermission(query, userDbId, userEffectiveTags, topK);
+            }
+
+            Query permissionFilter = buildPermissionFilterQuery(userDbId, userEffectiveTags);
+
+            // 1) KNN 召回
+            SearchResponse<EsDocument> knnResponse = esClient.search(s -> s
+                            .index("knowledge_base")
+                            .knn(kn -> kn
+                                    .field("vector")
+                                    .queryVector(queryVector)
+                                    .k(recallSize)
+                                    .numCandidates(numCandidates)
+                                    .filter(permissionFilter)
+                            )
+                            .query(q -> q.matchAll(ma -> ma))
+                            .size(recallSize),
+                    EsDocument.class
+            );
+
+            List<SearchResult> knnResults = knnResponse.hits().hits().stream()
+                    .map(hit -> {
+                        EsDocument doc = hit.source();
+                        return new SearchResult(
+                                doc.getFileMd5(), doc.getChunkId(), doc.getTextContent(),
+                                hit.score(), doc.getUserId(), doc.getOrgTag(), doc.isPublic()
+                        );
+                    }).toList();
+
+            // 2) BM25 召回
+            SearchResponse<EsDocument> bm25Response = esClient.search(s -> s
+                            .index("knowledge_base")
+                            .query(q -> q.bool(b -> b
+                                    .must(m -> m.match(mm -> mm.field("textContent").query(query)))
+                                    .filter(permissionFilter)
+                            ))
+                            .size(recallSize),
+                    EsDocument.class
+            );
+
+            List<SearchResult> bm25Results = bm25Response.hits().hits().stream()
+                    .map(hit -> {
+                        EsDocument doc = hit.source();
+                        return new SearchResult(
+                                doc.getFileMd5(), doc.getChunkId(), doc.getTextContent(),
+                                hit.score(), doc.getUserId(), doc.getOrgTag(), doc.isPublic()
+                        );
+                    }).toList();
+
+            logger.debug("RRF 召回完成：knn={}, bm25={}", knnResults.size(), bm25Results.size());
+
+            // 3) RRF 融合：score(doc) = Σ 1/(rrfK + rank)
+            Map<String, Double> rrfScores = new HashMap<>();
+            Map<String, SearchResult> merged = new HashMap<>();
+
+            accumulateRrf(rrfScores, merged, knnResults, rrfK);
+            accumulateRrf(rrfScores, merged, bm25Results, rrfK);
+
+            // 4) 按 RRF 分数排序
+            List<SearchResult> fused = new ArrayList<>(merged.values());
+            fused.sort(Comparator.comparingDouble(
+                    (SearchResult r) -> rrfScores.getOrDefault(resultKey(r), 0.0d)
+            ).reversed());
+
+            if (fused.size() > topK) {
+                fused = fused.subList(0, topK);
+            }
+
+            // 设置 RRF 分数
+            for (SearchResult r : fused) {
+                r.setScore(rrfScores.getOrDefault(resultKey(r), 0.0d));
+            }
+
+            attachFileNames(fused);
+            return fused;
+        } catch (Exception e) {
+            logger.error("RRF 混合检索失败", e);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * 构造权限过滤 Query
+     */
+    private Query buildPermissionFilterQuery(String userDbId, List<String> userEffectiveTags) {
+        return Query.of(q -> q.bool(bf -> {
+            bf.minimumShouldMatch("1");
+            bf.should(s1 -> s1.term(t -> t.field("userId").value(userDbId)));
+            bf.should(s2 -> s2.term(t -> t.field("public").value(true)));
+            bf.should(s3 -> {
+                if (userEffectiveTags == null || userEffectiveTags.isEmpty()) {
+                    return s3.matchNone(mn -> mn);
+                }
+                if (userEffectiveTags.size() == 1) {
+                    return s3.term(t -> t.field("orgTag").value(userEffectiveTags.get(0)));
+                }
+                return s3.bool(inner -> {
+                    userEffectiveTags.forEach(tag -> inner.should(sh -> sh.term(t -> t.field("orgTag").value(tag))));
+                    return inner;
+                });
+            });
+            return bf;
+        }));
+    }
+
+    /**
+     * RRF 累加：score += 1/(rrfK + rank)
+     */
+    private void accumulateRrf(Map<String, Double> rrfScores, Map<String, SearchResult> merged,
+                               List<SearchResult> rankedList, int rrfK) {
+        int rank = 1;
+        for (SearchResult r : rankedList) {
+            String key = resultKey(r);
+            merged.putIfAbsent(key, r);
+            double add = 1.0d / (rrfK + rank);
+            rrfScores.put(key, rrfScores.getOrDefault(key, 0.0d) + add);
+            rank++;
+        }
+    }
+
+    private String resultKey(SearchResult r) {
+        return r.getFileMd5() + "_" + r.getChunkId();
+    }
+
     /*** 仅使用 KNN 向量相似度的带权限搜索方法（用于评测对比实验）
      * 保留权限过滤，去掉关键词 match 过滤与 BM25 rescore
      *
@@ -203,17 +372,19 @@ public class HybridSearchService {
                 return Collections.emptyList();
             }
 
-            // 纯 KNN：k 为实际返回数量，numCandidates 为候选池大小
-            int numCandidates = topK * 30;
-            logger.debug("向量生成成功，开始执行纯KNN检索，k: {}, numCandidates: {}", topK, numCandidates);
+            // 使用统一候选池预算（先召回 recallSize 条，再截断到 topK）
+            final int recallSize = DEFAULT_RECALL_SIZE;
+            final int numCandidates = DEFAULT_NUM_CANDIDATES;
+            logger.debug("向量生成成功，开始执行纯KNN检索，recallSize: {}, numCandidates: {}, topK: {}",
+                    recallSize, numCandidates, topK);
 
             SearchResponse<EsDocument> response = esClient.search(s -> {
                 s.index("knowledge_base");
-                // 纯 KNN 召回 + 权限过滤
+                // 纯 KNN 召回 + 权限过滤（使用统一候选池）
                 s.knn(kn -> kn
                         .field("vector")
                         .queryVector(queryVector)
-                        .k(topK)
+                        .k(recallSize)
                         .numCandidates(numCandidates)
                         .filter(f -> f.bool(bf -> bf
                                 // 显式设置 minimumShouldMatch 防止权限泄漏
@@ -238,7 +409,7 @@ public class HybridSearchService {
                         ))
                 );
                 // 纯KNN：不添加 match query，不添加 BM25 rescore
-                s.size(topK);
+                s.size(recallSize);  // 先召回 recallSize 条
                 return s;
             }, EsDocument.class);
 
@@ -264,9 +435,11 @@ public class HybridSearchService {
                     })
                     .toList();
 
-            logger.debug("返回纯KNN搜索结果数量: {}", results.size());
-            attachFileNames(results);
-            return results;
+            // 截断到 topK（统一预算后再截断）
+            List<SearchResult> truncated = results.size() > topK ? results.subList(0, topK) : results;
+            logger.debug("返回纯KNN搜索结果数量: {} (召回 {}, 截断到 {})", truncated.size(), results.size(), topK);
+            attachFileNames(truncated);
+            return truncated;
         } catch (Exception e) {
             logger.error("纯KNN带权限搜索失败", e);
             return Collections.emptyList();
@@ -300,8 +473,16 @@ public class HybridSearchService {
             String userDbId = getUserDbId(userId);
             logger.debug("用户 {} 的数据库ID: {}", userId, userDbId);
 
-            // 调用内部纯文本搜索方法
-            return textOnlySearchWithPermission(query, userDbId, userEffectiveTags, topK);
+            // 使用统一候选池预算（先召回 recallSize 条，再截断到 topK）
+            final int recallSize = DEFAULT_RECALL_SIZE;
+            logger.debug("纯BM25检索使用统一候选池: recallSize={}, topK={}", recallSize, topK);
+
+            List<SearchResult> results = textOnlySearchWithPermission(query, userDbId, userEffectiveTags, recallSize);
+
+            // 截断到 topK（统一预算后再截断）
+            List<SearchResult> truncated = results.size() > topK ? results.subList(0, topK) : results;
+            logger.debug("返回纯BM25搜索结果数量: {} (召回 {}, 截断到 {})", truncated.size(), results.size(), topK);
+            return truncated;
         } catch (Exception e) {
             logger.error("纯BM25带权限搜索失败", e);
             return Collections.emptyList();
@@ -427,12 +608,13 @@ public class HybridSearchService {
 
             SearchResponse<EsDocument> response = esClient.search(s -> {
                         s.index("knowledge_base");
-                        int recallK = topK * 30;
+                        // 使用统一候选池预算
+                        int recallK = DEFAULT_RECALL_SIZE;
                         s.knn(kn -> kn
                                 .field("vector")
                                 .queryVector(queryVector)
                                 .k(recallK)
-                                .numCandidates(recallK)
+                                .numCandidates(DEFAULT_NUM_CANDIDATES)
                         );
 
                         // 过滤仅保留包含关键词的文本
@@ -447,7 +629,7 @@ public class HybridSearchService {
                                         .query(rqq -> rqq.match(m -> m
                                                 .field("textContent")
                                                 .query(query)
-                                                .operator(Operator.And)
+                                                .operator(Operator.Or)
                                         ))
                                 )
                         );

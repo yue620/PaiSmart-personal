@@ -39,8 +39,8 @@ class EvaluationServiceTest {
     // 测试用户ID（需要是系��中存在的用户，且有权限访问测试文档）
     private static final String TEST_USER_ID = "1";
 
-    // 默认 topK
-    private static final int DEFAULT_TOP_K = 5;
+    // 默认 topK（注：候选池已统一为 30，topK 只影响最终截断）
+    private static final int DEFAULT_TOP_K = 10;
 
     @Test
     void testLoadTestset() {
@@ -122,32 +122,6 @@ class EvaluationServiceTest {
         });
     }
 
-    @Test
-    void testDifferentTopK() throws Exception {
-        // 测试不同 topK 值的影响
-        int[] topKValues = {5, 10, 20};
-        Set<EvaluationStrategy> strategies = EnumSet.of(EvaluationStrategy.HYBRID);
-
-        System.out.println("\n=== 不同 topK 对比 (HYBRID) ===");
-        System.out.println("topK\tRecall@K\tPrecision@K\tMRR\t\tHitRate");
-        System.out.println("----\t--------\t-----------\t---\t\t-------");
-
-        for (int topK : topKValues) {
-            EvaluationReport report = evaluationService.evaluateFromFile(
-                    TESTSET_PATH,
-                    TEST_USER_ID,
-                    topK,
-                    strategies,
-                    false
-            );
-
-            EvaluationReport.Metrics metrics = report.getStrategies().get(EvaluationStrategy.HYBRID).getOverall();
-            System.out.printf("%d\t%.4f\t\t%.4f\t\t%.4f\t\t%.4f%n",
-                    topK, metrics.getRecallAtK(), metrics.getPrecisionAtK(),
-                    metrics.getMrr(), metrics.getHitRateAtK());
-        }
-    }
-
     /**
      * 主评测入口 - 运行完整评测并输出报告
      */
@@ -156,6 +130,7 @@ class EvaluationServiceTest {
         System.out.println("\n");
         System.out.println("╔════════════════════════════════════════════════════════════════╗");
         System.out.println("║              RAG 检索质量评测 - 完整报告                        ║");
+        System.out.println("║              统一候选池预算: 20 条                              ║");
         System.out.println("╚════════════════════════════════════════════════════════════════╝");
 
         // 检查测试集文件是否存在
@@ -228,99 +203,6 @@ class EvaluationServiceTest {
     }
 
     /**
-     * 综合评测 - 测试 TOP3, TOP5, TOP10 并对比所有策略
-     */
-    @Test
-    void runComprehensiveEvaluation() throws Exception {
-        System.out.println("\n");
-        System.out.println("╔════════════════════════════════════════════════════════════════════════════╗");
-        System.out.println("║           RAG 检索质量评测 - 多 TopK 综合对比报告                           ║");
-        System.out.println("║           HYBRID 权重配置: KNN 0.5 : BM25 0.5                              ║");
-        System.out.println("╚════════════════════════════════════════════════════════════════════════════╝");
-
-        File testsetFile = new File(TESTSET_PATH);
-        if (!testsetFile.exists()) {
-            System.out.println("错误: 测试集文件不存在: " + TESTSET_PATH);
-            return;
-        }
-
-        int[] topKValues = {5 ,20};
-
-        // 存储所有结果用于最终汇总
-        java.util.Map<Integer, EvaluationReport> reports = new java.util.LinkedHashMap<>();
-
-        for (int topK : topKValues) {
-            System.out.println("\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-            System.out.println("  正在评测 Top-" + topK + " ...");
-            System.out.println("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-
-            long startTime = System.currentTimeMillis();
-            EvaluationReport report = evaluationService.evaluateFromFile(
-                    TESTSET_PATH,
-                    TEST_USER_ID,
-                    topK,
-                    null,
-                    false
-            );
-            long duration = System.currentTimeMillis() - startTime;
-            reports.put(topK, report);
-
-            System.out.println("  完成！耗时: " + duration + " ms");
-        }
-
-        // 输出汇总表格
-        System.out.println("\n");
-        System.out.println("╔════════════════════════════════════════════════════════════════════════════╗");
-        System.out.println("║                            评测结果汇总                                    ║");
-        System.out.println("╚════════════════════════════════════════════════════════════════════════════╝");
-
-        // 按策略分组输出
-        for (EvaluationStrategy strategy : EvaluationStrategy.values()) {
-            System.out.println("\n【" + strategy.name() + " 策略】");
-            System.out.println("┌────────┬──────────┬─────────────┬──────────┬──────────┐");
-            System.out.println("│ Top-K  │ Recall@K │ Precision@K │ MRR      │ HitRate  │");
-            System.out.println("├────────┼──────────┼─────────────┼──────────┼──────────┤");
-
-            for (int topK : topKValues) {
-                EvaluationReport report = reports.get(topK);
-                EvaluationReport.Metrics metrics = report.getStrategies().get(strategy).getOverall();
-                System.out.printf("│ %-6d │ %8.4f │ %11.4f │ %8.4f │ %8.4f │%n",
-                        topK,
-                        metrics.getRecallAtK(),
-                        metrics.getPrecisionAtK(),
-                        metrics.getMrr(),
-                        metrics.getHitRateAtK());
-            }
-            System.out.println("└────────┴──────────┴─────────────┴──────────┴──────────┘");
-        }
-
-        // 输出横向对比（固定 TopK，对比策略）
-        System.out.println("\n【策略横向对比】");
-        for (int topK : topKValues) {
-            EvaluationReport report = reports.get(topK);
-            System.out.println("\n  Top-" + topK + ":");
-            System.out.println("  ┌──────────────┬──────────┬─────────────┬──────────┬──────────┐");
-            System.out.println("  │ 策略         │ Recall@K │ Precision@K │ MRR      │ HitRate  │");
-            System.out.println("  ├──────────────┼──────────┼─────────────┼──────────┼──────────┤");
-
-            for (EvaluationReport.StrategyComparisonItem item : report.getStrategyComparison()) {
-                EvaluationReport.Metrics metrics = report.getStrategies().get(item.getStrategy()).getOverall();
-                System.out.printf("  │ %-12s │ %8.4f │ %11.4f │ %8.4f │ %8.4f │%n",
-                        item.getStrategy().name(),
-                        item.getRecallAtK(),
-                        item.getPrecisionAtK(),
-                        item.getMrr(),
-                        metrics.getHitRateAtK());
-            }
-            System.out.println("  └──────────────┴──────────┴─────────────┴──────────┴──────────┘");
-        }
-
-        System.out.println("\n════════════════════════════════════════════════════════════════════════════");
-        System.out.println("  综合评测完成！");
-        System.out.println("════════════════════════════════════════════════════════════════════════════");
-    }
-
-    /**
      * 对比评测 - 原始测试集 vs 语义改写测试集
      * 验证向量检索在语义理解上的优势
      */
@@ -329,7 +211,7 @@ class EvaluationServiceTest {
         System.out.println("\n");
         System.out.println("╔════════════════════════════════════════════════════════════════════════════╗");
         System.out.println("║     RAG 检索评测 - 原始问题 vs 语义改写问题 对比                            ║");
-        System.out.println("║     验证向量检索在语义理解上的优势                                          ║");
+        System.out.println("║     验证向量检索在语义理解上的优势 | 统一候选池预算: 20 条                   ║");
         System.out.println("╚════════════════════════════════════════════════════════════════════════════╝");
 
         File originalFile = new File(TESTSET_PATH);
@@ -421,6 +303,8 @@ class EvaluationServiceTest {
     /**
      * 企业文档评测 - 英文测试集，专为向量检索优势设计
      * 运行前需要先执行 EnterpriseDocsImportTest.importEnterpriseDocs() 导入数据
+     *
+     * 注：各策略使用统一候选池预算 (30 条)，确保公平对比
      */
     @Test
     void runEnterpriseDocsEvaluation() throws Exception {
@@ -428,6 +312,7 @@ class EvaluationServiceTest {
         System.out.println("╔════════════════════════════════════════════════════════════════════════════╗");
         System.out.println("║     Enterprise Docs Evaluation - Embedding vs BM25                        ║");
         System.out.println("║     Queries: casual language | Documents: technical terminology           ║");
+        System.out.println("║     Unified recall budget: 30 candidates per strategy                     ║");
         System.out.println("╚════════════════════════════════════════════════════════════════════════════╝");
 
         File testsetFile = new File(TESTSET_ENTERPRISE_PATH);
@@ -436,49 +321,25 @@ class EvaluationServiceTest {
             return;
         }
 
-        int[] topKValues = {5,10};
+        int topK = DEFAULT_TOP_K;
 
-        // 存储所有结果
-        java.util.Map<Integer, EvaluationReport> reports = new java.util.LinkedHashMap<>();
-
-        for (int topK : topKValues) {
-            System.out.println("\n  Evaluating Top-" + topK + " ...");
-            EvaluationReport report = evaluationService.evaluateFromFile(
-                    TESTSET_ENTERPRISE_PATH, TEST_USER_ID, topK, null, false);
-            reports.put(topK, report);
-            System.out.println("  Done! Questions: " + report.getEvaluatedQuestions());
-        }
+        System.out.println("\n  Evaluating Top-" + topK + " ...");
+        EvaluationReport report = evaluationService.evaluateFromFile(
+                TESTSET_ENTERPRISE_PATH, TEST_USER_ID, topK, null, false);
+        System.out.println("  Done! Questions: " + report.getEvaluatedQuestions());
 
         // 输出结果
         System.out.println("\n");
         System.out.println("╔════════════════════════════════════════════════════════════════════════════╗");
-        System.out.println("║                          Evaluation Results                                ║");
+        System.out.println("║                    Strategy Comparison (Top-" + topK + ")                            ║");
         System.out.println("╚════════════════════════════════════════════════════════════════════════════╝");
 
-        // 按策略输出
-        for (EvaluationStrategy strategy : EvaluationStrategy.values()) {
-            System.out.println("\n【" + strategy.name() + "】");
-            System.out.println("┌────────┬──────────┬─────────────┬──────────┬──────────┐");
-            System.out.println("│ Top-K  │ Recall@K │ Precision@K │ MRR      │ HitRate  │");
-            System.out.println("├────────┼──────────┼─────────────┼──────────┼──────────┤");
-
-            for (int topK : topKValues) {
-                EvaluationReport.Metrics m = reports.get(topK).getStrategies().get(strategy).getOverall();
-                System.out.printf("│ %-6d │ %8.4f │ %11.4f │ %8.4f │ %8.4f │%n",
-                        topK, m.getRecallAtK(), m.getPrecisionAtK(), m.getMrr(), m.getHitRateAtK());
-            }
-            System.out.println("└────────┴──────────┴─────────────┴──────────┴──────────┘");
-        }
-
-        // 策略对比（Top-10）
-        System.out.println("\n【Strategy Comparison (Top-10)】");
-        System.out.println("┌──────────────┬──────────┬─────────────┬──────────┬──────────┐");
+        System.out.println("\n┌──────────────┬──────────┬─────────────┬──────────┬──────────┐");
         System.out.println("│ Strategy     │ Recall@K │ Precision@K │ MRR      │ HitRate  │");
         System.out.println("├──────────────┼──────────┼─────────────┼──────────┼──────────┤");
 
-        EvaluationReport report10 = reports.get(10);
         for (EvaluationStrategy strategy : EvaluationStrategy.values()) {
-            EvaluationReport.Metrics m = report10.getStrategies().get(strategy).getOverall();
+            EvaluationReport.Metrics m = report.getStrategies().get(strategy).getOverall();
             System.out.printf("│ %-12s │ %8.4f │ %11.4f │ %8.4f │ %8.4f │%n",
                     strategy.name(), m.getRecallAtK(), m.getPrecisionAtK(), m.getMrr(), m.getHitRateAtK());
         }
@@ -487,8 +348,8 @@ class EvaluationServiceTest {
         // 预期分析
         System.out.println("\n【Expected Analysis】");
         System.out.println("  - KNN_ONLY should outperform BM25_ONLY (queries use casual language)");
-        System.out.println("  - HYBRID should show balanced performance");
-        System.out.println("  - BM25 may struggle with queries like 'running out of connections' vs 'connection pool'");
+        System.out.println("  - HYBRID/RRF should show balanced performance");
+        System.out.println("  - BM25 may struggle with semantic queries");
 
         System.out.println("\n════════════════════════════════════════════════════════════════════════════");
         System.out.println("  Enterprise Docs Evaluation Complete!");

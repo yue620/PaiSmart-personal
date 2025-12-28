@@ -243,6 +243,7 @@ public class EvaluationService {
             case HYBRID -> hybridSearchService.searchWithPermission(query, userId, topK);
             case KNN_ONLY -> hybridSearchService.knnOnlySearchWithPermission(query, userId, topK);
             case BM25_ONLY -> hybridSearchService.bm25OnlySearchWithPermission(query, userId, topK);
+            case RRF -> hybridSearchService.rrfSearchWithPermission(query, userId, topK);
         };
     }
 

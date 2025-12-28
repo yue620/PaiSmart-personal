@@ -3,7 +3,8 @@
     "allow": [
       "mcp__codex__codex",
       "Bash(mvn compile:*)",
-      "Bash(mvn test-compile:*)"
+      "Bash(mvn test-compile:*)",
+      "Bash(git -C \"E:\\java\\PaiSmart\" diff src/main/java/com/yizhaoqi/smartpai/service/HybridSearchService.java)"
     ]
   }
 }
