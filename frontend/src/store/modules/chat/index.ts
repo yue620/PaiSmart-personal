@@ -23,23 +23,23 @@ export const useChatStore = defineStore(SetupStoreId.Chat, () => {
 
   const scrollToBottom = ref<null | (() => void)>(null);
 
-  // 🔥 新增：创建新会话（立即生成 UUID）
-  const createNewConversation = () => {
+  const currentAgentId = ref<number | null>(null);
+  const currentRunId = ref<string>('');
+
+  const createNewConversation = (agentId?: number | null) => {
     conversationId.value = crypto.randomUUID();
     list.value = [];
     input.value.message = '';
+    if (agentId !== undefined) currentAgentId.value = agentId;
 
-    // 🔥 乐观UI更新：立即在会话列表中添加临时条目
     const newConversation: Api.Chat.Conversation = {
       conversationId: conversationId.value,
-      title: '新对话',
-      lastUpdate: new Date().toISOString()
+      title: 'New Chat',
+      lastUpdate: new Date().toISOString(),
+      agentId: currentAgentId.value ?? undefined
     };
 
-    // 添加到列表开头（最新的在最上面）
     conversations.value.unshift(newConversation);
-
-    console.log('✅ 新会话已创建并添加到列表:', conversationId.value);
   };
 
   // 🔥 新增：加载会话列表
@@ -88,7 +88,8 @@ export const useChatStore = defineStore(SetupStoreId.Chat, () => {
     wsOpen,
     wsClose,
     scrollToBottom,
-    // 🔥 新增导出
+    currentAgentId,
+    currentRunId,
     conversations,
     searchKeyword,
     createNewConversation,
