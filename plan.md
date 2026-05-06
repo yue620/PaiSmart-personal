@@ -120,7 +120,7 @@
 | 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ✅ 完成 |
 | 3.9 | 实现 `ConversationMemoryService`（Redis + MySQL，延迟迁移） | ✅ 完成 |
 | 3.10 | 实现 `WebSocketPublisher`（线程安全发送器） | ✅ 完成 |
-| 3.11 | 实现 `ChatSessionService`（入口，AgentRunHandle 管理） | ⬜ 待办 |
+| 3.11 | 实现 `ChatSessionService`（入口，AgentRunHandle 管理） | ✅ 完成 |
 | 3.12 | 删除 `ChatHandler`，由 `ChatSessionService` 完全替代 | ⬜ 待办 |
 | 3.14 | 修改 `ChatWebSocketHandler`（提取 agentId、runId、AgentRunHandle） | ⬜ 待办 |
 | 3.15 | 实现 RoundAggregator（流式事件聚合为 RoundResult） | ✅ 完成 |

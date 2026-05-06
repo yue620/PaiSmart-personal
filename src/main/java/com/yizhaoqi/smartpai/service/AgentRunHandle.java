@@ -49,9 +49,5 @@ public class AgentRunHandle {
         if (subscription != null && !subscription.isDisposed()) {
             subscription.dispose();
         }
-        Future<?> runningFuture = future;
-        if (runningFuture != null) {
-            runningFuture.cancel(true);
-        }
     }
 }
