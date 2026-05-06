@@ -75,7 +75,7 @@
 | 1.2 | 创建 `AiClient` 接口 | ✅ 完成 |
 | 1.3 | 创建 `AiChatRequest`、`GenerationParams`、`ToolDefinition`、`ToolCallRequest` | ✅ 完成 |
 | 1.4 | 实现 `OpenAiClient`（tool_calls 多 index 解析 + 流式 SSE） | ✅ 完成 |
-| 1.5 | 实现 `AnthropicClient`（SSE 事件状态机） | ⬜ 待办 |
+| 1.5 | 实现 `AnthropicClient`（SSE 事件状态机） | ✅ 完成 |
 | 1.6 | 实现 `AiClientFactory`（带缓存的客户端创建） | ⬜ 待办 |
 | 1.7 | 删除 `DeepSeekClient`，系统默认 Provider 走 `OpenAiClient` | ⬜ 待办 |
 | 1.8 | 验证：OpenAI 端点流式传输正常工作 | ⬜ 待办 |
