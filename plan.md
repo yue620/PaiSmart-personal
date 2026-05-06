@@ -77,7 +77,7 @@
 | 1.4 | 实现 `OpenAiClient`（tool_calls 多 index 解析 + 流式 SSE） | ✅ 完成 |
 | 1.5 | 实现 `AnthropicClient`（SSE 事件状态机） | ✅ 完成 |
 | 1.6 | 实现 `AiClientFactory`（带缓存的客户端创建） | ✅ 完成 |
-| 1.7 | 删除 `DeepSeekClient`，系统默认 Provider 走 `OpenAiClient` | ⬜ 待办 |
+| 1.7 | 删除 `DeepSeekClient`，系统默认 Provider 走 `OpenAiClient` | ✅ 完成 |
 | 1.8 | 验证：OpenAI 端点流式传输正常工作 | ⬜ 待办 |
 | 1.9 | 验证：Anthropic 端点流式传输正常工作 | ⬜ 待办 |
 
@@ -121,8 +121,8 @@
 | 3.9 | 实现 `ConversationMemoryService`（Redis + MySQL，延迟迁移） | ✅ 完成 |
 | 3.10 | 实现 `WebSocketPublisher`（线程安全发送器） | ✅ 完成 |
 | 3.11 | 实现 `ChatSessionService`（入口，AgentRunHandle 管理） | ✅ 完成 |
-| 3.12 | 删除 `ChatHandler`，由 `ChatSessionService` 完全替代 | ⬜ 待办 |
-| 3.14 | 修改 `ChatWebSocketHandler`（提取 agentId、runId、AgentRunHandle） | ⬜ 待办 |
+| 3.12 | 删除 `ChatHandler`，由 `ChatSessionService` 完全替代 | ✅ 完成 |
+| 3.14 | 修改 `ChatWebSocketHandler`（提取 agentId、runId、AgentRunHandle） | ✅ 完成 |
 | 3.15 | 实现 RoundAggregator（流式事件聚合为 RoundResult） | ✅ 完成 |
 | 3.16 | 创建 `GET /api/v1/tools` 端点 | ⬜ 待办 |
 | 3.17 | 修改 `GET /api/v1/conversations` 以支持 agentId 过滤 | ⬜ 待办 |
