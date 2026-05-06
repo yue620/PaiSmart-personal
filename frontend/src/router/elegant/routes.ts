@@ -122,6 +122,17 @@ export const generatedRoutes: GeneratedRoute[] = [
     }
   },
   {
+    name: 'settings_model-providers',
+    path: '/settings/model-providers',
+    component: 'layout.base$view.settings_model-providers',
+    meta: {
+      title: 'Model Providers',
+      i18nKey: 'route.settings_model-providers',
+      icon: 'solar:settings-line-duotone',
+      order: 7
+    }
+  },
+  {
     name: 'user',
     path: '/user',
     component: 'layout.base$view.user',
