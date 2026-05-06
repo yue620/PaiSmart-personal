@@ -115,7 +115,7 @@
 | 3.3 | 创建 `ToolExecutionContext` | ✅ 完成 |
 | 3.4 | 实现 `BuiltinToolProvider`（聚合 @Component AgentTool Bean） | ✅ 完成 |
 | 3.5 | 创建 `ToolRegistry`（聚合所有 ToolProvider，统一路由） | ✅ 完成 |
-| 3.6 | 实现 `KnowledgeSearchTool` | ⬜ 待办 |
+| 3.6 | 实现 `KnowledgeSearchTool` | ✅ 完成 |
 | 3.7 | 创建 `AgentEvent` 密封接口 | ⬜ 待办 |
 | 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ⬜ 待办 |
 | 3.9 | 实现 `ConversationMemoryService`（Redis + MySQL，延迟迁移） | ⬜ 待办 |
