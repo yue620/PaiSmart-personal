@@ -116,14 +116,14 @@
 | 3.4 | 实现 `BuiltinToolProvider`（聚合 @Component AgentTool Bean） | ✅ 完成 |
 | 3.5 | 创建 `ToolRegistry`（聚合所有 ToolProvider，统一路由） | ✅ 完成 |
 | 3.6 | 实现 `KnowledgeSearchTool` | ✅ 完成 |
-| 3.7 | 创建 `AgentEvent` 密封接口 | ⬜ 待办 |
+| 3.7 | 创建 `AgentEvent` 密封接口 | ✅ 完成 |
 | 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ⬜ 待办 |
 | 3.9 | 实现 `ConversationMemoryService`（Redis + MySQL，延迟迁移） | ⬜ 待办 |
 | 3.10 | 实现 `WebSocketPublisher`（线程安全发送器） | ⬜ 待办 |
 | 3.11 | 实现 `ChatSessionService`（入口，AgentRunHandle 管理） | ⬜ 待办 |
 | 3.12 | 删除 `ChatHandler`，由 `ChatSessionService` 完全替代 | ⬜ 待办 |
 | 3.14 | 修改 `ChatWebSocketHandler`（提取 agentId、runId、AgentRunHandle） | ⬜ 待办 |
-| 3.15 | 实现 RoundAggregator（流式事件聚合为 RoundResult） | ⬜ 待办 |
+| 3.15 | 实现 RoundAggregator（流式事件聚合为 RoundResult） | ✅ 完成 |
 | 3.16 | 创建 `GET /api/v1/tools` 端点 | ⬜ 待办 |
 | 3.17 | 修改 `GET /api/v1/conversations` 以支持 agentId 过滤 | ⬜ 待办 |
 | 3.18 | 创建 `GET /api/v1/conversations/{id}/messages` 端点 | ⬜ 待办 |
