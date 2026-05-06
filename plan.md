@@ -137,26 +137,26 @@
 | # | 任务 | 状态 |
 |---|------|------|
 | 4.1 | 新增 Agent、ModelProvider、ToolCallEvent 的 TypeScript 类型定义 | ✅ 完成 |
-| 4.2 | 创建 Agent Store | ⬜ 待办 |
-| 4.3 | 创建 `agent-icon-bar.vue`（左侧 Agent 图标列） | ⬜ 待办 |
-| 4.4 | 修改 `chat/index.vue`（三栏布局） | ⬜ 待办 |
-| 4.5 | 修改 `conversation-sidebar.vue`（Agent 信息头部，按 Agent 过滤） | ⬜ 待办 |
-| 4.6 | 修改 `chat-message.vue`（工具调用可折叠展示） | ⬜ 待办 |
-| 4.7 | 修改 `input-box.vue`（发送 agentId，处理新 WS 事件） | ⬜ 待办 |
-| 4.8 | 修改 Chat Store（agentId、runId、工具事件、新 WS 协议） | ⬜ 待办 |
-| 4.9 | 创建 `agent-form-drawer.vue`（Agent 创建/编辑表单） | ⬜ 待办 |
-| 4.10 | 创建 `model-providers.vue`（提供商管理页面） | ⬜ 待办 |
-| 4.11 | 新增 settings/model-providers 路由 | ⬜ 待办 |
+| 4.2 | 创建 Agent Store | ✅ 完成 |
+| 4.3 | 创建 `agent-icon-bar.vue`（左侧 Agent 图标列） | ✅ 完成 |
+| 4.4 | 修改 `chat/index.vue`（三栏布局） | ✅ 完成 |
+| 4.5 | 修改 `conversation-sidebar.vue`（Agent 信息头部，按 Agent 过滤） | ✅ 完成 |
+| 4.6 | 修改 `chat-message.vue`（工具调用可折叠展示） | ✅ 完成 |
+| 4.7 | 修改 `input-box.vue`（发送 agentId，处理新 WS 事件） | ✅ 完成 |
+| 4.8 | 修改 Chat Store（agentId、runId、工具事件、新 WS 协议） | ✅ 完成 |
+| 4.9 | 创建 `agent-form-drawer.vue`（Agent 创建/编辑表单） | ✅ 完成 |
+| 4.10 | 创建 `model-providers.vue`（提供商管理页面） | ✅ 完成 |
+| 4.11 | 新增 settings/model-providers 路由 | ✅ 完成 |
 | 4.12 | 验证：完整流程 — Agent 切换 → 新建聊天 → 工具调用展示 | ⬜ 待办 |
 | 4.13 | 验证：模型提供商 CRUD + UI 中测试连接 | ⬜ 待办 |
 | 4.14 | 验证：Agent CRUD + UI 中复制功能 | ⬜ 待办 |
 
 ### 总结
 
-| 阶段              | 总任务数   | 已完成   | 状态     |
-| --------------- | ------ |-------| ------ |
-| 第一阶段：AI 客户端抽象层  | 8      | 0     | ⬜ 未开始  |
-| 第二阶段：数据模型与 CRUD | 20     | 0     | ⬜ 未开始  |
-| 第三阶段：工具调用架构     | 20     | 0     | ⬜ 未开始  |
-| 第四阶段：前端重构       | 14     | 0     | ⬜ 未开始  |
-| **合计**          | **62** | **0** | **0%** |
+| 阶段              | 总任务数   | 已完成    | 状态       |
+| --------------- | ------ |--------| -------- |
+| 第一阶段：AI 客户端抽象层  | 9      | 7      | 🟡 待验证   |
+| 第二阶段：数据模型与 CRUD | 20     | 19     | 🟡 待验证   |
+| 第三阶段：工具调用架构     | 22     | 19     | 🟡 待验证   |
+| 第四阶段：前端重构       | 14     | 11     | 🟡 待验证   |
+| **合计**          | **65** | **56** | **86%** |
