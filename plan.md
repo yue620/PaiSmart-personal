@@ -119,7 +119,7 @@
 | 3.7 | 创建 `AgentEvent` 密封接口 | ✅ 完成 |
 | 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ⬜ 待办 |
 | 3.9 | 实现 `ConversationMemoryService`（Redis + MySQL，延迟迁移） | ✅ 完成 |
-| 3.10 | 实现 `WebSocketPublisher`（线程安全发送器） | ⬜ 待办 |
+| 3.10 | 实现 `WebSocketPublisher`（线程安全发送器） | ✅ 完成 |
 | 3.11 | 实现 `ChatSessionService`（入口，AgentRunHandle 管理） | ⬜ 待办 |
 | 3.12 | 删除 `ChatHandler`，由 `ChatSessionService` 完全替代 | ⬜ 待办 |
 | 3.14 | 修改 `ChatWebSocketHandler`（提取 agentId、runId、AgentRunHandle） | ⬜ 待办 |
