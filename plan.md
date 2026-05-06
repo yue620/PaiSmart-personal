@@ -103,7 +103,7 @@
 | 2.16 | 修改 `Conversation` 实体（新增 agent_id） | ✅ 完成 |
 | 2.17 | 修改 `ConversationRepository`（新增 Agent 过滤查询） | ✅ 完成 |
 | 2.18 | 修改 `SecurityConfig`（允许新端点） | ✅ 完成 |
-| 2.19 | 在 `AdminUserInitializer` 中新增默认系统 Agent 初始化 | ⬜ 待办 |
+| 2.19 | 在 `AdminUserInitializer` 中新增默认系统 Agent 初始化 | ✅ 完成 |
 | 2.20 | 验证：CRUD API 端到端工作正常 | ⬜ 待办 |
 
 ### 第三阶段：工具调用架构

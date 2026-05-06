@@ -23,4 +23,6 @@ public interface AgentRepository extends JpaRepository<Agent, Long> {
     List<Agent> findByProviderId(Long providerId);
 
     List<Agent> findByScopeAndEnabledTrue(Agent.Scope scope);
+
+    Optional<Agent> findByScopeAndName(Agent.Scope scope, String name);
 }
