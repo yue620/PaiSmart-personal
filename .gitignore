@@ -35,6 +35,9 @@ node_modules
 /target
 /.idea
 /.vscode
+/.obsidian
+/.claude
+/.qoder
 
 # Logs
 logs

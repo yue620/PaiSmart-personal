@@ -106,37 +106,20 @@ public class ChatHandler {
                         // 清理会话响应构建器
                         responseBuilders.remove(session.getId());
                         responseFutures.remove(session.getId());
-                    });
-
-            // 6. 启动一个后台任务检查并标记响应完成
-            new Thread(() -> {
-                try {
-                    // 等待最多30秒，给API足够的响应时间
-                    Thread.sleep(5000); // 先等待3秒钟，让API有时间开始响应
-
-                    // 获取当前累积的响应内容
-                    StringBuilder responseBuilder = responseBuilders.get(session.getId());
-
-                    // 如果响应构建器存在并且已有内容，认为响应已完成
-                    if (responseBuilder != null) {
-                        // 记录最后2秒的响应变化，检测是否停止增长
-                        String lastResponse = responseBuilder.toString();
-                        int lastLength = lastResponse.length();
-
-                        Thread.sleep(2000); // 再等待2秒
-
-                        // 再次检查是否有新内容
-                        if (responseBuilder.length() == lastLength) {
-                            // 没有新内容，可以认为响应已完成
-                            responseFuture.complete(responseBuilder.toString());
-                            logger.info("DeepSeek响应已完成，长度: {}", responseBuilder.length());
+                    },
+                    () -> {
+                        // 🚀 响应完全结束时的回调（这替代了之前长达几十行的轮询等待线程）
+                        StringBuilder responseBuilder = responseBuilders.get(session.getId());
+                        if (responseBuilder != null) {
+                            String completeResponse = responseBuilder.toString();
+                            responseFuture.complete(completeResponse);
+                            logger.info("DeepSeek响应正常完成，长度: {}", completeResponse.length());
 
                             // 发送响应完成通知
                             sendCompletionNotification(session);
 
                             // 更新对话历史
-                            String completeResponse = responseBuilder.toString();
-                            updateConversationHistory(conversationId,userId, userMessage, completeResponse);
+                            updateConversationHistory(conversationId, userId, userMessage, completeResponse);
 
                             // 输出对话存储信息以便调试
                             String redisKey = "user:" + userId + ":current_conversation";
@@ -146,77 +129,8 @@ public class ChatHandler {
                             responseBuilders.remove(session.getId());
                             responseFutures.remove(session.getId());
                             logger.info("消息处理完成，用户ID: {}", userId);
-                        } else {
-                            // 仍有新内容，继续等待
-                            logger.debug("响应仍在继续，等待完成...");
-                            // 再等待最多25秒
-                            for (int i = 0; i < 5; i++) {
-                                Thread.sleep(5000);
-                                if (responseBuilder != null) {
-                                    lastLength = responseBuilder.length();
-                                    // 再次检查2秒内是否有新内容
-                                    Thread.sleep(2000);
-                                    if (responseBuilder.length() == lastLength) {
-                                        // 没有新内容，可以认为响应已完成
-                                        responseFuture.complete(responseBuilder.toString());
-
-                                        // 发送响应完成通知
-                                        sendCompletionNotification(session);
-
-                                        // 更新对话历史
-                                        String completeResponse = responseBuilder.toString();
-                                        updateConversationHistory(conversationId,userId, userMessage, completeResponse);
-
-                                        // 输出对话存储信息以便调试
-                                        String redisKey = "user:" + userId + ":current_conversation";
-                                        logger.info("对话存储信息 - Redis键: {}, 值: {}", redisKey, conversationId);
-
-                                        // 清理会话响应构建器
-                                        responseBuilders.remove(session.getId());
-                                        responseFutures.remove(session.getId());
-                                        logger.info("消息处理完成，用户ID: {}", userId);
-                                        return;
-                                    }
-                                }
-                            }
-
-                            // 如果经过多次检查仍未完成，强制完成
-                            if (!responseFuture.isDone()) {
-                                responseFuture.complete(responseBuilder.toString());
-
-                                // 发送响应完成通知
-                                sendCompletionNotification(session);
-
-                                // 更新对话历史
-                                String completeResponse = responseBuilder.toString();
-                                updateConversationHistory(conversationId, userId,userMessage, completeResponse);
-
-                                // 输出对话存储信息以便调试
-                                String redisKey = "user:" + userId + ":current_conversation";
-                                logger.info("对话存储信息 - Redis键: {}, 值: {}", redisKey, conversationId);
-
-                                // 清理会话响应构建器
-                                responseBuilders.remove(session.getId());
-                                responseFutures.remove(session.getId());
-                                logger.info("消息处理强制完成，用户ID: {}", userId);
-                            }
                         }
-                    } else {
-                        logger.warn("响应构建器为空，可能出现了错误，会话ID: {}", session.getId());
-                        RuntimeException exception = new RuntimeException("响应构建器为空");
-                        responseFuture.completeExceptionally(exception);
-                        // 发送错误消息
-                        handleError(session, exception);
-                    }
-                } catch (Exception e) {
-                    logger.error("检查响应完成时出错: {}", e.getMessage(), e);
-                    responseFuture.completeExceptionally(e);
-
-                    // 清理会话响应构建器
-                    responseBuilders.remove(session.getId());
-                    responseFutures.remove(session.getId());
-                }
-            }).start();
+                    });
 
         } catch (Exception e) {
             logger.error("处理消息错误: {}", e.getMessage(), e);
@@ -520,23 +434,27 @@ public class ChatHandler {
 
                 StringBuilder titleBuilder =new StringBuilder();
 
-                deepSeekClient.streamResponse(titlePrompt,"",Collections.emptyList()
-                        ,chunk ->titleBuilder.append(chunk)
-                        ,error->logger.error("生成标题失败:{}",error.getMessage()));
-                //等待一段时间
-                Thread.sleep(10000);
+                deepSeekClient.streamResponse(titlePrompt, "", Collections.emptyList(),
+                        chunk -> titleBuilder.append(chunk),
+                        error -> logger.error("生成标题失败:{}", error.getMessage()),
+                        () -> {
+                            try {
+                                String aiTitle = titleBuilder.toString().trim()
+                                        .replaceAll("^\"|\"$", "")  // 去除引号
+                                        .trim();
 
-                String aiTitle = titleBuilder.toString().trim()
-                        .replaceAll("^\"|\"$", "")  // 去除引号
-                        .trim();
-
-                //更新数据库
-                if (!aiTitle.isEmpty()){
-                    updateConversationTitle(conversationId,aiTitle);
-                    logger.info("AI 标题生成并更新成功，会话ID: {}, 标题: {}", conversationId, aiTitle);
-                }else {
-                    logger.warn("AI 生成的标题为空，保持原标题，会话ID: {}", conversationId);
-                }
+                                //更新数据库
+                                if (!aiTitle.isEmpty()){
+                                    updateConversationTitle(conversationId, aiTitle);
+                                    logger.info("AI 标题生成并更新成功，会话ID: {}, 标题: {}", conversationId, aiTitle);
+                                } else {
+                                    logger.warn("AI 生成的标题为空，保持原标题，会话ID: {}", conversationId);
+                                }
+                            } catch (Exception e) {
+                                logger.error("更新AI生成的标题出错，会话ID: {}, 错误: {}", conversationId, e.getMessage(), e);
+                            }
+                        });
+                        
             }catch (Exception e) {
                 logger.error("异步生成标题出错，会话ID: {}, 错误: {}", conversationId, e.getMessage(), e);
             }
