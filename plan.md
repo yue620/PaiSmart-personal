@@ -89,7 +89,7 @@
 | 2.2 | 创建 `agents` 表的 DDL | ✅ 完成 |
 | 2.3 | 创建 `conversation_messages` 表的 DDL | ✅ 完成 |
 | 2.4 | ALTER `conversations` 表新增 `agent_id` | ✅ 完成 |
-| 2.5 | 创建 `CryptoService`（AES-256-GCM） | ⬜ 待办 |
+| 2.5 | 创建 `CryptoService`（AES-256-GCM） | ✅ 完成 |
 | 2.6 | 创建 `ModelProvider` 实体 | ✅ 完成 |
 | 2.7 | 创建 `Agent` 实体 | ✅ 完成 |
 | 2.8 | 创建 `ConversationMessage` 实体 | ✅ 完成 |
