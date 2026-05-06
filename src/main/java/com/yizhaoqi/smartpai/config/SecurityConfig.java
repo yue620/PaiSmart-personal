@@ -57,6 +57,8 @@ public class SecurityConfig {
                             .requestMatchers("/api/v1/users/conversation/**").hasAnyRole("USER", "ADMIN")
                             // 搜索接口 - 普通用户和管理员都可访问
                             .requestMatchers("/api/search/**").hasAnyRole("USER", "ADMIN")
+                            // Agent 和模型提供商管理接口 - 普通用户和管理员都可访问
+                            .requestMatchers("/api/v1/model-providers/**", "/api/v1/agents/**").hasAnyRole("USER", "ADMIN")
                             // 聊天相关接口 - WebSocket停止Token获取 (允许匿名访问)
                             .requestMatchers("/api/chat/websocket-token").permitAll()
                             // 管理员专属接口 - 知识库管理、系统状态、用户活动监控
@@ -86,4 +88,3 @@ public class SecurityConfig {
         }
     }
 }
-
