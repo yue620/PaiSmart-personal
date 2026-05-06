@@ -1,10 +1,10 @@
 package com.yizhaoqi.smartpai.repository;
 
 import com.yizhaoqi.smartpai.model.Conversation;
-import io.lettuce.core.dynamic.annotation.Param;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -69,4 +69,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             "group by c.conversationId, c.title " +
             "order by lastUpdate desc")
     List<Object[]> findUserConversationList(@Param("userId") Long userId);
+
+    @Query("select distinct c.conversationId, c.title, max(c.timestamp) as lastUpdate " +
+            "from Conversation c " +
+            "where c.user.id = :userId and c.agentId = :agentId and c.title is not null " +
+            "group by c.conversationId, c.title " +
+            "order by lastUpdate desc")
+    List<Object[]> findUserConversationListByAgent(@Param("userId") Long userId, @Param("agentId") Long agentId);
 }

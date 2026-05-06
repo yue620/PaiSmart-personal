@@ -85,23 +85,23 @@
 
 | # | 任务 | 状态 |
 |---|------|------|
-| 2.1 | 创建 `model_providers` 表的 DDL | ⬜ 待办 |
-| 2.2 | 创建 `agents` 表的 DDL | ⬜ 待办 |
-| 2.3 | 创建 `conversation_messages` 表的 DDL | ⬜ 待办 |
-| 2.4 | ALTER `conversations` 表新增 `agent_id` | ⬜ 待办 |
+| 2.1 | 创建 `model_providers` 表的 DDL | ✅ 完成 |
+| 2.2 | 创建 `agents` 表的 DDL | ✅ 完成 |
+| 2.3 | 创建 `conversation_messages` 表的 DDL | ✅ 完成 |
+| 2.4 | ALTER `conversations` 表新增 `agent_id` | ✅ 完成 |
 | 2.5 | 创建 `CryptoService`（AES-256-GCM） | ⬜ 待办 |
-| 2.6 | 创建 `ModelProvider` 实体 | ⬜ 待办 |
-| 2.7 | 创建 `Agent` 实体 | ⬜ 待办 |
-| 2.8 | 创建 `ConversationMessage` 实体 | ⬜ 待办 |
-| 2.9 | 创建 `ModelProviderRepository` | ⬜ 待办 |
-| 2.10 | 创建 `AgentRepository` | ⬜ 待办 |
-| 2.11 | 创建 `ConversationMessageRepository` | ⬜ 待办 |
+| 2.6 | 创建 `ModelProvider` 实体 | ✅ 完成 |
+| 2.7 | 创建 `Agent` 实体 | ✅ 完成 |
+| 2.8 | 创建 `ConversationMessage` 实体 | ✅ 完成 |
+| 2.9 | 创建 `ModelProviderRepository` | ✅ 完成 |
+| 2.10 | 创建 `AgentRepository` | ✅ 完成 |
+| 2.11 | 创建 `ConversationMessageRepository` | ✅ 完成 |
 | 2.12 | 创建 `ModelProviderService`（CRUD + 连接测试） | ⬜ 待办 |
 | 2.13 | 创建 `AgentService`（CRUD + 默认 Agent + 解析客户端） | ⬜ 待办 |
 | 2.14 | 创建 `ModelProviderController`（REST API） | ⬜ 待办 |
 | 2.15 | 创建 `AgentController`（REST API） | ⬜ 待办 |
-| 2.16 | 修改 `Conversation` 实体（新增 agent_id） | ⬜ 待办 |
-| 2.17 | 修改 `ConversationRepository`（新增 Agent 过滤查询） | ⬜ 待办 |
+| 2.16 | 修改 `Conversation` 实体（新增 agent_id） | ✅ 完成 |
+| 2.17 | 修改 `ConversationRepository`（新增 Agent 过滤查询） | ✅ 完成 |
 | 2.18 | 修改 `SecurityConfig`（允许新端点） | ⬜ 待办 |
 | 2.19 | 在 `AdminUserInitializer` 中新增默认系统 Agent 初始化 | ⬜ 待办 |
 | 2.20 | 验证：CRUD API 端到端工作正常 | ⬜ 待办 |
