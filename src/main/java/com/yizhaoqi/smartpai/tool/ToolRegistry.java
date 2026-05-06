@@ -28,6 +28,12 @@ public class ToolRegistry {
                 .toList();
     }
 
+    public List<ToolDefinition> getAllDefinitions() {
+        return providers.stream()
+                .flatMap(provider -> provider.getAvailableTools(null).stream())
+                .toList();
+    }
+
     public ToolExecutionResult execute(String toolName, String argumentsJson, ToolExecutionContext context) {
         if (!context.getEnabledTools().contains(toolName)) {
             return ToolExecutionResult.permissionDenied("Tool not enabled for this agent: " + toolName);

@@ -124,10 +124,10 @@
 | 3.12 | 删除 `ChatHandler`，由 `ChatSessionService` 完全替代 | ✅ 完成 |
 | 3.14 | 修改 `ChatWebSocketHandler`（提取 agentId、runId、AgentRunHandle） | ✅ 完成 |
 | 3.15 | 实现 RoundAggregator（流式事件聚合为 RoundResult） | ✅ 完成 |
-| 3.16 | 创建 `GET /api/v1/tools` 端点 | ⬜ 待办 |
-| 3.17 | 修改 `GET /api/v1/conversations` 以支持 agentId 过滤 | ⬜ 待办 |
-| 3.18 | 创建 `GET /api/v1/conversations/{id}/messages` 端点 | ⬜ 待办 |
-| 3.19 | 创建 `POST /api/v1/chat/runs/{runId}/stop` 端点 | ⬜ 待办 |
+| 3.16 | 创建 `GET /api/v1/tools` 端点 | ✅ 完成 |
+| 3.17 | 修改 `GET /api/v1/conversations` 以支持 agentId 过滤 | ✅ 完成 |
+| 3.18 | 创建 `GET /api/v1/conversations/{id}/messages` 端点 | ✅ 完成 |
+| 3.19 | 创建 `POST /api/v1/chat/runs/{runId}/stop` 端点 | ✅ 完成 |
 | 3.20 | 验证：Agent 配置 knowledge_search 工具，模型自主决定是否调用 | ⬜ 待办 |
 | 3.21 | 验证：多轮工具调用和 MAX_ITERATIONS 限制 | ⬜ 待办 |
 | 3.22 | 验证：流中途停止/取消 | ⬜ 待办 |

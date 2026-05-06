@@ -2,6 +2,7 @@ package com.yizhaoqi.smartpai.controller;
 
 import com.yizhaoqi.smartpai.exception.CustomException;
 import com.yizhaoqi.smartpai.handler.ChatWebSocketHandler;
+import com.yizhaoqi.smartpai.service.ChatSessionService;
 import com.yizhaoqi.smartpai.service.ConversationService;
 import com.yizhaoqi.smartpai.utils.JwtUtils;
 import com.yizhaoqi.smartpai.utils.LogUtils;
@@ -10,6 +11,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,11 +26,14 @@ import java.util.Map;
 public class ChatController {
 
     private final ConversationService conversationService;
+    private final ChatSessionService chatSessionService;
     private final JwtUtils jwtUtils;
     private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
     public ChatController(ConversationService conversationService,
+                         ChatSessionService chatSessionService,
                          JwtUtils jwtUtils) {
         this.conversationService = conversationService;
+        this.chatSessionService = chatSessionService;
         this.jwtUtils = jwtUtils;
     }
 
@@ -121,5 +127,15 @@ public class ChatController {
                 "data", null
             ));
         }
+    }
+
+    @PostMapping("/runs/{runId}/stop")
+    public ResponseEntity<?> stopRun(@PathVariable String runId) {
+        boolean stopped = chatSessionService.stopRun(runId);
+        return ResponseEntity.ok(Map.of(
+                "code", 200,
+                "message", "success",
+                "data", Map.of("stopped", stopped)
+        ));
     }
 }
