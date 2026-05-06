@@ -19,8 +19,12 @@ function handleEditAgent(agent: Api.Agent.Item) {
   showDrawer.value = true;
 }
 
+function isEmoji(str: string) {
+  return /\p{Emoji_Presentation}/u.test(str);
+}
+
 function getInitials(name: string) {
-  return name.slice(0, 2);
+  return name.slice(0, 1).toUpperCase();
 }
 
 onMounted(() => {
@@ -31,23 +35,20 @@ defineExpose({ showDrawer, editingAgent, handleEditAgent });
 </script>
 
 <template>
-  <div class="h-full flex flex-col items-center border-r-1 border-#e5e7eb bg-#f3f4f6 py-3 dark:border-#374151 dark:bg-#111827">
+  <div class="icon-bar">
     <!-- Agent list -->
-    <div class="flex-1 flex flex-col items-center gap-2 overflow-y-auto px-1">
+    <div class="flex-1 flex flex-col items-center gap-2 overflow-y-auto py-3">
       <NTooltip v-for="agent in agents" :key="agent.id" placement="right">
         <template #trigger>
           <div
-            class="agent-icon flex cursor-pointer items-center justify-center rounded-xl text-14px font-600 transition-all"
-            :class="[
-              currentAgentId === agent.id
-                ? 'bg-primary text-white shadow-md'
-                : 'bg-#e5e7eb text-#374151 dark:bg-#374151 dark:text-#d1d5db hover:bg-#d1d5db dark:hover:bg-#4b5563'
-            ]"
+            class="agent-icon"
+            :class="[currentAgentId === agent.id ? 'active' : 'inactive']"
             @click="handleSelectAgent(agent.id)"
             @dblclick="handleEditAgent(agent)"
           >
-            <span v-if="agent.icon" class="text-20px">{{ agent.icon }}</span>
-            <span v-else>{{ getInitials(agent.name) }}</span>
+            <span v-if="agent.icon && isEmoji(agent.icon)" class="text-22px">{{ agent.icon }}</span>
+            <SvgIcon v-else-if="agent.icon" :icon="'lucide:' + agent.icon" class="text-20px" />
+            <span v-else class="text-16px font-700">{{ getInitials(agent.name) }}</span>
           </div>
         </template>
         <div>
@@ -59,42 +60,67 @@ defineExpose({ showDrawer, editingAgent, handleEditAgent });
     </div>
 
     <!-- Bottom actions -->
-    <div class="flex flex-col items-center gap-2 border-t-1 border-#e5e7eb pt-3 dark:border-#374151">
+    <div class="flex flex-col items-center gap-2 border-t border-#e5e7eb py-3 dark:border-#374151">
       <NTooltip placement="right">
         <template #trigger>
-          <div
-            class="agent-icon flex cursor-pointer items-center justify-center rounded-xl bg-#e5e7eb text-#6b7280 transition-all dark:bg-#374151 dark:text-#9ca3af hover:bg-#d1d5db dark:hover:bg-#4b5563"
-            @click="handleAddAgent"
-          >
+          <div class="agent-icon inactive" @click="handleAddAgent">
             <icon-ic-round-add class="text-20px" />
           </div>
         </template>
         New Agent
-      </NTooltip>
-
-      <NTooltip placement="right">
-        <template #trigger>
-          <RouterLink to="/settings/model-providers" custom>
-            <template #default="{ navigate }">
-              <div
-                class="agent-icon flex cursor-pointer items-center justify-center rounded-xl bg-#e5e7eb text-#6b7280 transition-all dark:bg-#374151 dark:text-#9ca3af hover:bg-#d1d5db dark:hover:bg-#4b5563"
-                @click="navigate"
-              >
-                <icon-ic-round-settings class="text-18px" />
-              </div>
-            </template>
-          </RouterLink>
-        </template>
-        Model Providers
       </NTooltip>
     </div>
   </div>
 </template>
 
 <style scoped>
+.icon-bar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid var(--n-border-color, #e5e7eb);
+  background: rgba(0, 0, 0, 0.02);
+}
+
+:root.dark .icon-bar {
+  background: rgba(255, 255, 255, 0.02);
+}
+
 .agent-icon {
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  overflow: hidden;
+}
+
+.agent-icon.active {
+  background: var(--primary-color, rgb(79, 70, 229));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4);
+}
+
+.agent-icon.inactive {
+  background: rgba(0, 0, 0, 0.06);
+  color: #6b7280;
+}
+
+:root.dark .agent-icon.inactive {
+  background: rgba(255, 255, 255, 0.08);
+  color: #9ca3af;
+}
+
+.agent-icon.inactive:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+:root.dark .agent-icon.inactive:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 </style>

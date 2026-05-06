@@ -53,15 +53,15 @@ onMounted(() => {
     <!-- Agent info header -->
     <div v-if="currentAgent" class="border-b-1 border-#e5e7eb px-4 py-3 dark:border-#374151">
       <div class="flex items-center justify-between">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2">
-            <span v-if="currentAgent.icon" class="text-18px">{{ currentAgent.icon }}</span>
-            <span class="overflow-hidden text-ellipsis whitespace-nowrap text-15px font-600 text-#111827 dark:text-#f9fafb">
+        <div class="min-w-0 flex items-center gap-2 flex-1">
+          <SvgIcon v-if="currentAgent.icon" :icon="'lucide:' + currentAgent.icon" class="flex-shrink-0 text-18px text-primary" />
+          <div class="min-w-0">
+            <div class="overflow-hidden text-ellipsis whitespace-nowrap text-15px font-600 text-#111827 dark:text-#f9fafb">
               {{ currentAgent.name }}
-            </span>
-          </div>
-          <div class="mt-1 overflow-hidden text-ellipsis whitespace-nowrap text-12px text-#6b7280 dark:text-#9ca3af">
-            {{ currentAgent.modelName }}
+            </div>
+            <div class="overflow-hidden text-ellipsis whitespace-nowrap text-12px text-#6b7280 dark:text-#9ca3af">
+              {{ currentAgent.modelName }}
+            </div>
           </div>
         </div>
         <NButton quaternary size="small" @click="handleEditAgent">
