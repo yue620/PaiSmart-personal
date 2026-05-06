@@ -76,4 +76,6 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             "group by c.conversationId, c.title " +
             "order by lastUpdate desc")
     List<Object[]> findUserConversationListByAgent(@Param("userId") Long userId, @Param("agentId") Long agentId);
+
+    void deleteByAgentId(Long agentId);
 }

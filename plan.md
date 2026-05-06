@@ -97,9 +97,9 @@
 | 2.10 | 创建 `AgentRepository` | ✅ 完成 |
 | 2.11 | 创建 `ConversationMessageRepository` | ✅ 完成 |
 | 2.12 | 创建 `ModelProviderService`（CRUD + 连接测试） | ✅ 完成 |
-| 2.13 | 创建 `AgentService`（CRUD + 默认 Agent + 解析客户端） | ⬜ 待办 |
+| 2.13 | 创建 `AgentService`（CRUD + 默认 Agent + 解析客户端） | ✅ 完成 |
 | 2.14 | 创建 `ModelProviderController`（REST API） | ✅ 完成 |
-| 2.15 | 创建 `AgentController`（REST API） | ⬜ 待办 |
+| 2.15 | 创建 `AgentController`（REST API） | ✅ 完成 |
 | 2.16 | 修改 `Conversation` 实体（新增 agent_id） | ✅ 完成 |
 | 2.17 | 修改 `ConversationRepository`（新增 Agent 过滤查询） | ✅ 完成 |
 | 2.18 | 修改 `SecurityConfig`（允许新端点） | ✅ 完成 |
