@@ -61,6 +61,9 @@ minio:
 jwt:
   secret-key: "PXrQbuCwXwOZzkML/Vm2S5rSwt1iybvmKtGDzVEu+Hc="
 
+crypto:
+  encryption-key: "X+zJUrQgrpGwmvZ7jarWu1iYMY8eG+zGEORva6EuSFE="
+
 # 管理员账号初始化配置
 admin:
   username: admin

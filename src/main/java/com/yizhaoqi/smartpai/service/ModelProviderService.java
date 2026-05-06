@@ -13,6 +13,8 @@ import com.yizhaoqi.smartpai.model.ModelProvider;
 import com.yizhaoqi.smartpai.model.User;
 import com.yizhaoqi.smartpai.repository.AgentRepository;
 import com.yizhaoqi.smartpai.repository.ModelProviderRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,8 @@ import java.util.Map;
 
 @Service
 public class ModelProviderService {
+
+    private static final Logger logger = LoggerFactory.getLogger(ModelProviderService.class);
 
     private static final Duration TEST_TIMEOUT = Duration.ofSeconds(30);
 
@@ -191,7 +195,13 @@ public class ModelProviderService {
     }
 
     public AiClient createClient(ModelProvider provider) {
-        String apiKey = cryptoService.decrypt(provider.getApiKeyEncrypted(), provider.getApiKeyIv());
+        String apiKey;
+        try {
+            apiKey = cryptoService.decrypt(provider.getApiKeyEncrypted(), provider.getApiKeyIv());
+        } catch (Exception e) {
+            logger.warn("Failed to decrypt API key for provider {}, attempting raw value fallback", provider.getName(), e);
+            apiKey = provider.getApiKeyEncrypted();
+        }
         return aiClientFactory.getClient(provider.getId(), provider.getProtocol().name(), provider.getBaseUrl(), apiKey);
     }
 

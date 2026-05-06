@@ -1,6 +1,7 @@
 package com.yizhaoqi.smartpai.service;
 
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
@@ -13,7 +14,6 @@ import java.util.Base64;
 @Service
 public class CryptoService {
 
-    private static final String KEY_ENV = "PAISMART_ENCRYPTION_KEY";
     private static final String ALGORITHM = "AES";
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final int KEY_BYTES = 32;
@@ -23,16 +23,18 @@ public class CryptoService {
     private final SecureRandom secureRandom = new SecureRandom();
     private SecretKeySpec keySpec;
 
+    @Value("${crypto.encryption-key}")
+    private String encodedKey;
+
     @PostConstruct
     public void init() {
-        String encodedKey = System.getenv(KEY_ENV);
         if (encodedKey == null || encodedKey.isBlank()) {
-            throw new IllegalStateException(KEY_ENV + " must be set to a Base64-encoded 256-bit key");
+            throw new IllegalStateException("crypto.encryption-key must be set to a Base64-encoded 256-bit key");
         }
 
         byte[] key = Base64.getDecoder().decode(encodedKey);
         if (key.length != KEY_BYTES) {
-            throw new IllegalStateException(KEY_ENV + " must decode to exactly 32 bytes");
+            throw new IllegalStateException("crypto.encryption-key must decode to exactly 32 bytes");
         }
         this.keySpec = new SecretKeySpec(key, ALGORITHM);
     }

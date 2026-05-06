@@ -61,6 +61,9 @@ minio:
 jwt:
   secret-key: "PXrQbuCwXwOZzkML/Vm2S5rSwt1iybvmKtGDzVEu+Hc="
 
+crypto:
+  encryption-key: "X+zJUrQgrpGwmvZ7jarWu1iYMY8eG+zGEORva6EuSFE="
+
 # 管理员账号初始化配置
 admin:
   username: admin
@@ -98,9 +101,9 @@ log4j:
 
 deepseek:
   api:
-    url: https://api.nio.gs/v1  # 本地是 http://localhost:11434/v1 官方：https://api.deepseek.com/v1
-    model: gpt-4o  # 本地: deepseek-r1:7b, 官方: deepseek-chat
-    key: sk-Ydv6TrQ7QAeJMxC57398E106E59847F581B83b2328DaD557
+    url: https://api.deepseek.com/v1  # 本地是 http://localhost:11434/v1 官方：https://api.deepseek.com/v1
+    model: deepseek-v4-flash  # 本地: deepseek-r1:7b, 官方: deepseek-chat
+    key: sk-cb5c2e45a0e3491990981ddff27a13a8
 
 embedding:
   api:

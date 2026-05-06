@@ -177,7 +177,15 @@ public class AgentService {
 
     @Transactional(readOnly = true)
     public ResolvedAgent resolveAgent(User user, Long agentId) {
-        Agent agent = agentId == null ? resolveDefaultAgent(user) : resolveReadableAgent(user, agentId);
+        Agent agent = null;
+        if (agentId != null) {
+            agent = agentRepository.findById(agentId)
+                    .filter(a -> canRead(user, a))
+                    .orElse(null);
+        }
+        if (agent == null) {
+            agent = resolveDefaultAgent(user);
+        }
         if (agent == null) {
             throw new CustomException("No available agent", HttpStatus.NOT_FOUND);
         }
