@@ -136,7 +136,7 @@
 
 | # | 任务 | 状态 |
 |---|------|------|
-| 4.1 | 新增 Agent、ModelProvider、ToolCallEvent 的 TypeScript 类型定义 | ⬜ 待办 |
+| 4.1 | 新增 Agent、ModelProvider、ToolCallEvent 的 TypeScript 类型定义 | ✅ 完成 |
 | 4.2 | 创建 Agent Store | ⬜ 待办 |
 | 4.3 | 创建 `agent-icon-bar.vue`（左侧 Agent 图标列） | ⬜ 待办 |
 | 4.4 | 修改 `chat/index.vue`（三栏布局） | ⬜ 待办 |

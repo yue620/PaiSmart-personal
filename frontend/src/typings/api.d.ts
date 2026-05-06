@@ -182,6 +182,8 @@ declare namespace Api {
       conversationId: string;
       title: string; // 会话标题（后端生成）
       lastUpdate: string; // 最后更新时间（LocalDateTime格式）
+      agentId?: number;
+      agentName?: string;
     }
 
     /** 会话列表 API 响应 */
@@ -201,11 +203,22 @@ declare namespace Api {
 
     /** 聊天消息 */
     interface Message {
-      role: 'user' | 'assistant';
+      role: 'user' | 'assistant' | 'tool';
       content: string;
       status?: 'pending' | 'loading' | 'finished' | 'error';
       timestamp?: string;
       sources?: FileSource[]; // AI 回复的参考来源文件
+      toolCalls?: Api.Agent.ToolCallEvent[];
+      toolCallId?: string;
+      toolName?: string;
+    }
+
+    interface WebSocketEnvelope<T = any> {
+      version: string;
+      type: 'run_started' | 'assistant_delta' | 'tool_start' | 'tool_result' | 'done' | 'error' | 'stopped';
+      runId: string;
+      conversationId: string;
+      payload: T;
     }
 
     /** WebSocket 停止指令 Token */
