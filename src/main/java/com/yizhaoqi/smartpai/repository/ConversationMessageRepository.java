@@ -15,5 +15,5 @@ public interface ConversationMessageRepository extends JpaRepository<Conversatio
 
     void deleteByAgentId(Long agentId);
 
-    Integer countByConversationId(String conversationId);
+    long countByConversationId(String conversationId);
 }
