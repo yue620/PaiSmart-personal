@@ -117,7 +117,7 @@
 | 3.5 | 创建 `ToolRegistry`（聚合所有 ToolProvider，统一路由） | ✅ 完成 |
 | 3.6 | 实现 `KnowledgeSearchTool` | ✅ 完成 |
 | 3.7 | 创建 `AgentEvent` 密封接口 | ✅ 完成 |
-| 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ⬜ 待办 |
+| 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ✅ 完成 |
 | 3.9 | 实现 `ConversationMemoryService`（Redis + MySQL，延迟迁移） | ✅ 完成 |
 | 3.10 | 实现 `WebSocketPublisher`（线程安全发送器） | ✅ 完成 |
 | 3.11 | 实现 `ChatSessionService`（入口，AgentRunHandle 管理） | ⬜ 待办 |
