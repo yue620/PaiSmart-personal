@@ -110,11 +110,11 @@
 
 | # | 任务 | 状态 |
 |---|------|------|
-| 3.1 | 创建 `ToolProvider` SPI 接口（source、getAvailableTools、execute） | ⬜ 待办 |
-| 3.2 | 创建 `AgentTool` 接口（内置工具） | ⬜ 待办 |
-| 3.3 | 创建 `ToolExecutionContext` | ⬜ 待办 |
-| 3.4 | 实现 `BuiltinToolProvider`（聚合 @Component AgentTool Bean） | ⬜ 待办 |
-| 3.5 | 创建 `ToolRegistry`（聚合所有 ToolProvider，统一路由） | ⬜ 待办 |
+| 3.1 | 创建 `ToolProvider` SPI 接口（source、getAvailableTools、execute） | ✅ 完成 |
+| 3.2 | 创建 `AgentTool` 接口（内置工具） | ✅ 完成 |
+| 3.3 | 创建 `ToolExecutionContext` | ✅ 完成 |
+| 3.4 | 实现 `BuiltinToolProvider`（聚合 @Component AgentTool Bean） | ✅ 完成 |
+| 3.5 | 创建 `ToolRegistry`（聚合所有 ToolProvider，统一路由） | ✅ 完成 |
 | 3.6 | 实现 `KnowledgeSearchTool` | ⬜ 待办 |
 | 3.7 | 创建 `AgentEvent` 密封接口 | ⬜ 待办 |
 | 3.8 | 实现 `AgentExecutor`（ReAct while 循环 + RoundAggregator） | ⬜ 待办 |
