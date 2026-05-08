@@ -127,91 +127,208 @@ function formatArgs(args: any) {
 </script>
 
 <template>
-  <div class="mb-8 flex-col gap-2">
-    <div v-if="msg.role === 'user'" class="flex items-center gap-4">
-      <NAvatar class="bg-success">
-        <SvgIcon icon="ph:user-circle" class="text-icon-large color-white" />
-      </NAvatar>
-      <div class="flex-col gap-1">
-        <NText class="text-4 font-bold">{{ authStore.userInfo.username }}</NText>
-        <NText class="text-3 color-gray-500">{{ formatDate(msg.timestamp) }}</NText>
+  <!-- User message: right-aligned bubble -->
+  <div v-if="msg.role === 'user'" class="msg-row msg-user">
+    <div class="user-bubble">
+      <div class="text-14px whitespace-pre-wrap">{{ content }}</div>
+    </div>
+  </div>
+
+  <!-- Assistant message: left-aligned full width -->
+  <div v-else class="msg-row msg-assistant">
+    <div class="assistant-header">
+      <div class="assistant-avatar">
+        <SystemLogo class="text-14px" />
       </div>
+      <span class="text-13px font-600">My RAG Agent</span>
     </div>
-    <div v-else class="flex items-center gap-4">
-      <NAvatar class="bg-primary">
-        <SystemLogo class="text-6 text-white" />
-      </NAvatar>
-      <div class="flex-col gap-1">
-        <NText class="text-4 font-bold">My RAG</NText>
-        <NText class="text-3 color-gray-500">{{ formatDate(msg.timestamp) }}</NText>
+
+    <div class="assistant-body">
+      <NText v-if="msg.status === 'pending'">
+        <icon-eos-icons:three-dots-loading class="text-24px text-#a1a1aa" />
+      </NText>
+      <NText v-else-if="msg.status === 'error'" class="text-13px text-#ef4444 italic">
+        Server busy, please try again later
+      </NText>
+
+      <!-- Tool calls -->
+      <div v-if="msg.toolCalls && msg.toolCalls.length > 0" class="mb-3">
+        <NCollapse :default-expanded-names="[]" arrow-placement="left">
+          <NCollapseItem v-for="tc in msg.toolCalls" :key="tc.toolCallId" :name="tc.toolCallId">
+            <template #header>
+              <div class="flex items-center gap-2">
+                <icon-eos-icons:loading v-if="tc.status === 'pending'" class="text-13px text-#a1a1aa" />
+                <icon-ic-round-check-circle v-else-if="tc.status === 'success'" class="text-13px text-#22c55e" />
+                <icon-ic-round-error v-else class="text-13px text-#ef4444" />
+                <span class="text-12px font-500">{{ tc.displayName || tc.toolName }}</span>
+                <NTag v-if="tc.status !== 'pending'" :type="toolStatusTag(tc.status)" size="small" round>
+                  {{ toolStatusLabel(tc.status) }}
+                  <span v-if="tc.durationMs" class="ml-1 op-70">{{ tc.durationMs }}ms</span>
+                </NTag>
+              </div>
+            </template>
+            <div class="text-12px">
+              <div v-if="tc.arguments" class="mb-2">
+                <div class="mb-1 text-11px font-500 op-50">Arguments</div>
+                <NCode :code="formatArgs(tc.arguments)" language="json" />
+              </div>
+              <div v-if="tc.result">
+                <div class="mb-1 text-11px font-500 op-50">Result</div>
+                <NCode :code="tc.result" language="text" word-wrap />
+              </div>
+            </div>
+          </NCollapseItem>
+        </NCollapse>
       </div>
-    </div>
 
-    <NText v-if="msg.status === 'pending'">
-      <icon-eos-icons:three-dots-loading class="ml-12 mt-2 text-8" />
-    </NText>
-    <NText v-else-if="msg.status === 'error'" class="ml-12 mt-2 italic">Server busy, please try again later</NText>
+      <div v-if="msg.content" class="assistant-content" @click="handleContentClick">
+        <VueMarkdownIt :content="content" />
+      </div>
 
-    <!-- Tool calls -->
-    <div v-if="msg.toolCalls && msg.toolCalls.length > 0" class="ml-12 mt-2">
-      <NCollapse :default-expanded-names="[]" arrow-placement="left">
-        <NCollapseItem v-for="tc in msg.toolCalls" :key="tc.toolCallId" :name="tc.toolCallId">
-          <template #header>
-            <div class="flex items-center gap-2">
-              <icon-eos-icons:loading v-if="tc.status === 'pending'" class="text-14px color-blue" />
-              <icon-ic-round-check-circle v-else-if="tc.status === 'success'" class="text-14px color-green" />
-              <icon-ic-round-error v-else class="text-14px color-red" />
-              <span class="text-13px font-500">{{ tc.displayName || tc.toolName }}</span>
-              <NTag v-if="tc.status !== 'pending'" :type="toolStatusTag(tc.status)" size="small" round>
-                {{ toolStatusLabel(tc.status) }}
-                <span v-if="tc.durationMs" class="ml-1 op-70">{{ tc.durationMs }}ms</span>
-              </NTag>
-            </div>
-          </template>
-          <div class="text-13px">
-            <div v-if="tc.arguments" class="mb-2">
-              <div class="mb-1 text-12px font-500 op-60">Arguments</div>
-              <NCode :code="formatArgs(tc.arguments)" language="json" />
-            </div>
-            <div v-if="tc.result">
-              <div class="mb-1 text-12px font-500 op-60">Result</div>
-              <NCode :code="tc.result" language="text" word-wrap />
-            </div>
-          </div>
-        </NCollapseItem>
-      </NCollapse>
-    </div>
-
-    <div v-if="msg.role === 'assistant' && msg.content" class="mt-2 pl-12" @click="handleContentClick">
-      <VueMarkdownIt :content="content" />
-    </div>
-    <NText v-else-if="msg.role === 'user'" class="ml-12 mt-2 text-4">{{ content }}</NText>
-
-    <NDivider class="ml-12 w-[calc(100%-3rem)] mb-0! mt-2!" />
-    <div class="ml-12 flex gap-4">
-      <NButton quaternary @click="handleCopy(msg.content)">
-        <template #icon>
-          <icon-mynaui:copy />
-        </template>
-      </NButton>
+      <!-- Actions -->
+      <div class="message-actions">
+        <button class="action-btn" @click="handleCopy(msg.content)">
+          <icon-mynaui:copy class="text-14px" />
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
-<style scoped lang="scss">
-:deep(.source-file-link) {
-  color: #1890ff;
+<style scoped>
+.msg-row {
+  padding: 16px 0;
+}
+
+.msg-row + .msg-row {
+  border-top: 1px solid #f4f4f5;
+}
+
+:root.dark .msg-row + .msg-row {
+  border-top-color: #27272a;
+}
+
+/* --- User message --- */
+.msg-user {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.user-bubble {
+  max-width: 75%;
+  padding: 12px 16px;
+  border-radius: 18px 18px 4px 18px;
+  background: #f4f4f5;
+  color: #18181b;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+:root.dark .user-bubble {
+  background: #27272a;
+  color: #fafafa;
+}
+
+/* --- Assistant message --- */
+.msg-assistant {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.assistant-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #18181b;
+}
+
+:root.dark .assistant-header {
+  color: #fafafa;
+}
+
+.assistant-avatar {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #18181b;
+  color: #fafafa;
+  flex-shrink: 0;
+}
+
+:root.dark .assistant-avatar {
+  background: #3f3f46;
+  color: #fafafa;
+}
+
+.assistant-body {
+  width: 100%;
+  padding-left: 36px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #18181b;
+}
+
+:root.dark .assistant-body {
+  color: #e4e4e7;
+}
+
+.assistant-content {
+  word-break: break-word;
+}
+
+.message-actions {
+  margin-top: 8px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.msg-assistant:hover .message-actions {
+  opacity: 1;
+}
+
+.action-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #a1a1aa;
   cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.action-btn:hover {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+:root.dark .action-btn:hover {
+  background: #27272a;
+  color: #fafafa;
+}
+
+:deep(.source-file-link) {
+  color: #18181b;
   text-decoration: underline;
-  transition: color 0.2s;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
 
-  &:hover {
-    color: #40a9ff;
-    text-decoration: none;
-  }
+:root.dark :deep(.source-file-link) {
+  color: #fafafa;
+}
 
-  &:active {
-    color: #096dd9;
-  }
+:deep(.source-file-link):hover {
+  opacity: 0.7;
 }
 </style>

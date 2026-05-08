@@ -64,11 +64,13 @@ onMounted(() => {
     <NScrollbar ref="scrollbarRef" class="h-0 flex-auto">
       <NSpin :show="loading">
         <VueMarkdownItProvider>
-          <ChatMessage v-for="(item, index) in list" :key="index" :msg="item" />
+          <div class="mx-auto max-w-4xl">
+            <ChatMessage v-for="(item, index) in list" :key="index" :msg="item" />
+          </div>
         </VueMarkdownItProvider>
       </NSpin>
     </NScrollbar>
   </Suspense>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped></style>

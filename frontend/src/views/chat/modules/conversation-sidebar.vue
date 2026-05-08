@@ -4,12 +4,13 @@ import { zhCN } from 'date-fns/locale';
 
 const emit = defineEmits<{
   editAgent: [agent: Api.Agent.Item];
+  addAgent: [];
 }>();
 
 const chatStore = useChatStore();
 const agentStore = useAgentStore();
 const { searchKeyword, conversationId } = storeToRefs(chatStore);
-const { currentAgent } = storeToRefs(agentStore);
+const { currentAgent, agents, currentAgentId } = storeToRefs(agentStore);
 
 const filteredConversations = computed(() => {
   let list = chatStore.filteredConversations;
@@ -43,84 +44,109 @@ function handleEditAgent() {
   }
 }
 
+function handleSelectAgent(id: number) {
+  agentStore.setCurrentAgent(id);
+}
+
+function isEmoji(str: string) {
+  return /\p{Emoji_Presentation}/u.test(str);
+}
+
+function getInitials(name: string) {
+  return name.slice(0, 1).toUpperCase();
+}
+
+const showAgentSelector = ref(false);
+
 onMounted(() => {
   chatStore.loadConversations();
+  agentStore.loadAll();
 });
 </script>
 
 <template>
-  <div class="h-full flex flex-col border-r-1 border-#e5e7eb bg-#f9fafb dark:border-#374151 dark:bg-#1f2937">
-    <!-- Agent info header -->
-    <div v-if="currentAgent" class="border-b-1 border-#e5e7eb px-4 py-3 dark:border-#374151">
-      <div class="flex items-center justify-between">
-        <div class="min-w-0 flex items-center gap-2 flex-1">
-          <SvgIcon v-if="currentAgent.icon" :icon="'lucide:' + currentAgent.icon" class="flex-shrink-0 text-18px text-primary" />
-          <div class="min-w-0">
-            <div class="overflow-hidden text-ellipsis whitespace-nowrap text-15px font-600 text-#111827 dark:text-#f9fafb">
-              {{ currentAgent.name }}
-            </div>
-            <div class="overflow-hidden text-ellipsis whitespace-nowrap text-12px text-#6b7280 dark:text-#9ca3af">
-              {{ currentAgent.modelName }}
-            </div>
-          </div>
+  <div class="sidebar-content">
+    <!-- New Chat button -->
+    <div class="px-3 pt-3 pb-1">
+      <button class="new-chat-btn" @click="handleNewConversation">
+        <icon-lucide:plus class="text-16px" />
+        <span>New Chat</span>
+      </button>
+    </div>
+
+    <!-- Agent selector -->
+    <div class="px-3 py-1">
+      <button class="nav-item" @click="showAgentSelector = !showAgentSelector">
+        <icon-lucide:bot class="text-16px op-60" />
+        <span class="flex-1 text-left truncate">{{ currentAgent?.name || 'Select Agent' }}</span>
+        <icon-lucide:chevron-down class="text-14px op-40 transition-transform" :class="{ 'rotate-180': showAgentSelector }" />
+      </button>
+
+      <!-- Agent dropdown list -->
+      <div v-if="showAgentSelector" class="agent-list">
+        <div
+          v-for="agent in agents"
+          :key="agent.id"
+          class="agent-item"
+          :class="{ active: currentAgentId === agent.id }"
+          @click="handleSelectAgent(agent.id); showAgentSelector = false"
+          @dblclick="emit('editAgent', agent)"
+        >
+          <span v-if="agent.icon && isEmoji(agent.icon)" class="text-16px">{{ agent.icon }}</span>
+          <SvgIcon v-else-if="agent.icon" :icon="'lucide:' + agent.icon" class="text-14px" />
+          <span v-else class="text-12px font-600">{{ getInitials(agent.name) }}</span>
+          <span class="flex-1 truncate text-13px">{{ agent.name }}</span>
+          <span class="text-11px op-40">{{ agent.modelName }}</span>
         </div>
-        <NButton quaternary size="small" @click="handleEditAgent">
-          <template #icon>
-            <icon-ic-round-edit class="text-14px" />
-          </template>
-        </NButton>
       </div>
     </div>
 
-    <!-- New conversation button -->
-    <div class="p-4">
-      <NButton type="primary" block @click="handleNewConversation">
-        <template #icon>
-          <icon-ic-round-add />
-        </template>
-        New Chat
-      </NButton>
-    </div>
-
     <!-- Search -->
-    <div class="px-4 pb-4">
-      <NInput v-model:value="searchKeyword" placeholder="Search..." clearable>
+    <div class="px-3 pb-1">
+      <NInput v-model:value="searchKeyword" placeholder="Search..." clearable size="small">
         <template #prefix>
-          <icon-ic-baseline-search class="text-16px" />
+          <icon-lucide:search class="text-14px text-#a1a1aa" />
         </template>
       </NInput>
     </div>
 
+    <!-- Current agent info & edit -->
+    <div v-if="currentAgent" class="px-3 py-1">
+      <button class="nav-item" @click="handleEditAgent">
+        <icon-lucide:settings-2 class="text-16px op-60" />
+        <span class="flex-1 text-left truncate text-12px">Edit Agent</span>
+      </button>
+    </div>
+
+    <!-- Recents label -->
+    <div class="px-4 pt-2 pb-1">
+      <span class="text-11px font-500 text-#a1a1aa uppercase tracking-wider">Recents</span>
+    </div>
+
     <!-- Conversation list -->
-    <div class="flex-1 overflow-y-auto">
+    <div class="flex-1 overflow-y-auto px-2">
       <template v-if="filteredConversations.length > 0">
         <div
           v-for="conv in filteredConversations"
           :key="conv.conversationId"
-          class="conversation-item cursor-pointer border-b-1 border-#e5e7eb px-4 py-3 transition-colors dark:border-#374151 hover:bg-#f3f4f6 dark:hover:bg-#374151"
-          :class="{ 'active bg-#e0e7ff dark:bg-#3730a3': conv.conversationId === conversationId }"
+          class="conv-item"
+          :class="{ active: conv.conversationId === conversationId }"
           @click="handleSwitchConversation(conv.conversationId)"
         >
-          <div
-            class="mb-1 overflow-hidden text-ellipsis whitespace-nowrap text-14px font-500"
-            :class="{
-              'text-#4f46e5 dark:text-#818cf8': conv.conversationId === conversationId,
-              'text-#111827 dark:text-#f9fafb': conv.conversationId !== conversationId
-            }"
-          >
+          <div class="conv-title">
             {{ conv.title || 'New Chat' }}
           </div>
-          <div class="text-12px text-#6b7280 dark:text-#9ca3af">
+          <div class="conv-time">
             {{ formatTime(conv.lastUpdate) }}
           </div>
         </div>
       </template>
 
       <template v-else>
-        <div class="h-200px flex flex-col items-center justify-center text-#9ca3af">
-          <icon-ic-baseline-chat-bubble-outline class="mb-2 text-40px" />
-          <div class="text-14px">
-            {{ searchKeyword ? 'No matches found' : 'No conversations yet' }}
+        <div class="h-120px flex flex-col items-center justify-center text-#a1a1aa">
+          <icon-lucide:message-circle class="mb-2 text-28px op-30" />
+          <div class="text-12px op-60">
+            {{ searchKeyword ? 'No matches' : 'No conversations' }}
           </div>
         </div>
       </template>
@@ -129,7 +155,155 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.conversation-item.active {
-  border-left: 3px solid rgb(79 70 229);
+.sidebar-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.new-chat-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 0;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: transparent;
+  color: #18181b;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.new-chat-btn:hover {
+  background: #f4f4f5;
+}
+
+:root.dark .new-chat-btn {
+  border-color: #3f3f46;
+  color: #fafafa;
+}
+
+:root.dark .new-chat-btn:hover {
+  background: #27272a;
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #18181b;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nav-item:hover {
+  background: #f4f4f5;
+}
+
+:root.dark .nav-item {
+  color: #fafafa;
+}
+
+:root.dark .nav-item:hover {
+  background: #27272a;
+}
+
+.agent-list {
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fff;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+:root.dark .agent-list {
+  border-color: #3f3f46;
+  background: #27272a;
+}
+
+.agent-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #52525b;
+  transition: all 0.12s ease;
+}
+
+.agent-item:hover {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+.agent-item.active {
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+:root.dark .agent-item {
+  color: #a1a1aa;
+}
+
+:root.dark .agent-item:hover,
+:root.dark .agent-item.active {
+  background: #3f3f46;
+  color: #fafafa;
+}
+
+.conv-item {
+  padding: 8px 12px;
+  margin-bottom: 1px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.conv-item:hover {
+  background: #f4f4f5;
+}
+
+:root.dark .conv-item:hover {
+  background: #27272a;
+}
+
+.conv-item.active {
+  background: #f4f4f5;
+}
+
+:root.dark .conv-item.active {
+  background: #27272a;
+}
+
+.conv-title {
+  font-size: 13px;
+  font-weight: 400;
+  color: #18181b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 1px;
+}
+
+:root.dark .conv-title {
+  color: #e4e4e7;
+}
+
+.conv-time {
+  font-size: 11px;
+  color: #a1a1aa;
 }
 </style>

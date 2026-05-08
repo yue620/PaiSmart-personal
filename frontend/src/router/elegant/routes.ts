@@ -42,7 +42,7 @@ export const generatedRoutes: GeneratedRoute[] = [
   {
     name: 'chat',
     path: '/chat',
-    component: 'layout.base$view.chat',
+    component: 'layout.blank$view.chat',
     meta: {
       title: 'chat',
       i18nKey: 'route.chat',
