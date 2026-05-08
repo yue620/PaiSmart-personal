@@ -190,7 +190,7 @@ public class ConversationService {
         response.put("userId", message.getUserId());
         response.put("agentId", message.getAgentId());
         response.put("runId", message.getRunId());
-        response.put("role", message.getRole().name());
+        response.put("role", message.getRole().name().toLowerCase(java.util.Locale.ROOT));
         response.put("content", message.getContent());
         response.put("sequenceNo", message.getSequenceNo());
         response.put("toolCalls", readJson(message.getToolCalls()));

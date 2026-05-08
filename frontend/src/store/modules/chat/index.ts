@@ -45,8 +45,7 @@ export const useChatStore = defineStore(SetupStoreId.Chat, () => {
 
   const loadConversations = async () => {
     const { error, data } = await request<Api.Chat.Conversation[]>({
-      url: 'chat/list',
-      baseURL: 'proxy-api'
+      url: 'conversations'
     });
 
     if (!error && data) {
