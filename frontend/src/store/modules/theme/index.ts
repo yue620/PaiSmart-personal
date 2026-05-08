@@ -48,7 +48,13 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
   });
 
   /** Naive theme */
-  const naiveTheme = computed(() => getNaiveTheme(themeColors.value, settings.value.recommendColor));
+  const naiveTheme = computed(() => {
+    if (darkMode.value) {
+      const darkColors = { ...themeColors.value, primary: '#e4e4e7' };
+      return getNaiveTheme(darkColors, settings.value.recommendColor);
+    }
+    return getNaiveTheme(themeColors.value, settings.value.recommendColor);
+  });
 
   /**
    * Settings json
@@ -155,10 +161,6 @@ export const useThemeStore = defineStore(SetupStoreId.Theme, () => {
 
   /** Cache theme settings */
   function cacheThemeSettings() {
-    const isProd = import.meta.env.PROD;
-
-    if (!isProd) return;
-
     localStg.set('themeSettings', settings.value);
   }
 
