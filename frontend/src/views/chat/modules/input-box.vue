@@ -86,7 +86,7 @@ const insertNewline = () => {
 };
 
 const handShortcut = (e: KeyboardEvent) => {
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
 
     if (!e.shiftKey && !e.ctrlKey) {
