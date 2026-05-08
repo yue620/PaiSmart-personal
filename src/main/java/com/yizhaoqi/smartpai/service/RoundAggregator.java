@@ -11,6 +11,7 @@ import java.util.Map;
 public class RoundAggregator {
 
     private final StringBuilder textBuffer = new StringBuilder();
+    private final StringBuilder reasoningBuffer = new StringBuilder();
     private final Map<Integer, ToolCallAccumulator> toolCalls = new LinkedHashMap<>();
     private AiStreamEvent.Usage usage;
     private AiStreamEvent.FinishReason finishReason;
@@ -19,6 +20,8 @@ public class RoundAggregator {
     public void accept(AiStreamEvent event) {
         if (event instanceof AiStreamEvent.TextDelta textDelta) {
             textBuffer.append(textDelta.content());
+        } else if (event instanceof AiStreamEvent.ReasoningDelta reasoningDelta) {
+            reasoningBuffer.append(reasoningDelta.content());
         } else if (event instanceof AiStreamEvent.ToolCallDelta toolCallDelta) {
             acceptToolDelta(toolCallDelta);
         } else if (event instanceof AiStreamEvent.ToolCallCompleted toolCallCompleted) {
@@ -38,7 +41,8 @@ public class RoundAggregator {
                 .sorted(Comparator.comparing(ToolCallAccumulator::index))
                 .map(ToolCallAccumulator::toRequest)
                 .toList();
-        return new RoundResult(textBuffer.toString(), completedToolCalls, usage, finishReason, error);
+        String reasoning = reasoningBuffer.isEmpty() ? null : reasoningBuffer.toString();
+        return new RoundResult(textBuffer.toString(), reasoning, completedToolCalls, usage, finishReason, error);
     }
 
     private void acceptToolDelta(AiStreamEvent.ToolCallDelta delta) {

@@ -18,6 +18,7 @@ import com.yizhaoqi.smartpai.tool.ToolRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.Disposable;
 
 import java.time.Duration;
@@ -83,7 +84,8 @@ public class AgentExecutor {
                 }
                 iteration++;
 
-                RoundResult round = consumeStreamingRound(resolved.client(), agent, messages, tools, handle);
+                RoundResult round = consumeStreamingRound(resolved.client(), agent, messages, tools, handle,
+                        request.runId(), request.conversationId(), publisher);
                 if (handle.isCancelled()) {
                     publishStopped(request, publisher);
                     return;
@@ -106,9 +108,6 @@ public class AgentExecutor {
                     continue;
                 }
 
-                if (!round.textBuffer().isEmpty()) {
-                    publisher.publish(new AgentEvent.TextChunkEvent(request.runId(), request.conversationId(), round.textBuffer()));
-                }
                 memoryService.saveAssistantMessage(request.conversationId(), user.getId(), agent.getId(), request.runId(), round);
                 publisher.publish(new AgentEvent.DoneEvent(
                         request.runId(),
@@ -187,7 +186,10 @@ public class AgentExecutor {
                                               Agent agent,
                                               List<Map<String, Object>> messages,
                                               List<ToolDefinition> tools,
-                                              AgentRunHandle handle) throws InterruptedException {
+                                              AgentRunHandle handle,
+                                              String runId,
+                                              String conversationId,
+                                              AgentEventPublisher publisher) throws InterruptedException {
         RoundAggregator aggregator = new RoundAggregator();
         CountDownLatch done = new CountDownLatch(1);
         AiChatRequest chatRequest = new AiChatRequest(
@@ -201,7 +203,12 @@ public class AgentExecutor {
         Disposable subscription = client.streamChat(chatRequest)
                 .doFinally(signalType -> done.countDown())
                 .subscribe(
-                        aggregator::accept,
+                        event -> {
+                            aggregator.accept(event);
+                            if (event instanceof AiStreamEvent.TextDelta textDelta) {
+                                publisher.publish(new AgentEvent.TextChunkEvent(runId, conversationId, textDelta.content()));
+                            }
+                        },
                         error -> aggregator.accept(new AiStreamEvent.StreamError(error))
                 );
         handle.setCurrentSubscription(subscription);
@@ -264,6 +271,12 @@ public class AgentExecutor {
     private String safeErrorMessage(Throwable error) {
         if (error == null || error.getMessage() == null || error.getMessage().isBlank()) {
             return "Agent execution failed";
+        }
+        if (error instanceof WebClientResponseException responseEx) {
+            String body = responseEx.getResponseBodyAsString();
+            if (!body.isBlank()) {
+                return responseEx.getStatusCode() + ": " + body;
+            }
         }
         return error.getMessage();
     }

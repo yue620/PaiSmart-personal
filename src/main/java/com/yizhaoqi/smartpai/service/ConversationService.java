@@ -13,7 +13,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,7 +60,7 @@ public class ConversationService {
         if (!canRead) {
             throw new CustomException("No permission to access conversation messages", HttpStatus.FORBIDDEN);
         }
-        return messages.stream().map(this::toMessageResponse).toList();
+        return mergeToolMessages(messages);
     }
 
     @Transactional
@@ -88,6 +90,78 @@ public class ConversationService {
     private User findUser(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
+    }
+
+    private List<Map<String, Object>> mergeToolMessages(List<ConversationMessage> messages) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        int i = 0;
+        while (i < messages.size()) {
+            ConversationMessage msg = messages.get(i);
+            if (msg.getRole() == ConversationMessage.Role.USER) {
+                result.add(toMessageResponse(msg));
+                i++;
+                continue;
+            }
+
+            List<Map<String, Object>> toolCallEvents = new ArrayList<>();
+            String content = "";
+
+            while (i < messages.size() && messages.get(i).getRole() != ConversationMessage.Role.USER) {
+                ConversationMessage cur = messages.get(i);
+                if (cur.getRole() == ConversationMessage.Role.TOOL) {
+                    toolCallEvents.add(toToolCallEvent(cur));
+                } else if (cur.getRole() == ConversationMessage.Role.ASSISTANT
+                        && cur.getContent() != null && !cur.getContent().isBlank()) {
+                    content = cur.getContent();
+                }
+                i++;
+            }
+
+            Map<String, Object> merged = new HashMap<>();
+            merged.put("role", "assistant");
+            merged.put("content", content);
+            merged.put("status", "finished");
+            if (!toolCallEvents.isEmpty()) {
+                merged.put("toolCalls", toolCallEvents);
+            }
+            result.add(merged);
+        }
+        return result;
+    }
+
+    private Map<String, Object> toToolCallEvent(ConversationMessage toolMsg) {
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("toolCallId", toolMsg.getToolCallId());
+        event.put("toolName", toolMsg.getToolName());
+        event.put("displayName", toolDisplayName(toolMsg.getToolName()));
+        event.put("arguments", readJson(toolMsg.getToolArguments()));
+        event.put("result", toolMsg.getContent());
+
+        String status = "success";
+        Long durationMs = null;
+        if (toolMsg.getMetadata() != null) {
+            Object meta = readJson(toolMsg.getMetadata());
+            if (meta instanceof Map<?, ?> metaMap) {
+                Object s = metaMap.get("status");
+                if (s != null) {
+                    status = s.toString().toLowerCase(Locale.ROOT);
+                }
+                Object d = metaMap.get("durationMs");
+                if (d instanceof Number n) {
+                    durationMs = n.longValue();
+                }
+            }
+        }
+        event.put("status", status);
+        event.put("durationMs", durationMs);
+        return event;
+    }
+
+    private String toolDisplayName(String toolName) {
+        if ("knowledge_search".equals(toolName)) {
+            return "Knowledge Search";
+        }
+        return toolName;
     }
 
     private Map<String, Object> toSessionResponse(ChatSession session) {

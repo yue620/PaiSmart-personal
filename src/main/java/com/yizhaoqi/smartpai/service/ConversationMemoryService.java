@@ -81,6 +81,7 @@ public class ConversationMemoryService {
         ConversationMessage message = baseMessage(conversationId, userId, agentId, runId);
         message.setRole(ConversationMessage.Role.ASSISTANT);
         message.setContent(round.textBuffer());
+        message.setMetadata(buildAssistantMetadata(round));
         message.setStatus(round.hasError() ? ConversationMessage.Status.FAILED : ConversationMessage.Status.COMPLETED);
         ConversationMessage saved = conversationMessageRepository.save(message);
         refreshCache(conversationId);
@@ -97,6 +98,7 @@ public class ConversationMemoryService {
         message.setRole(ConversationMessage.Role.ASSISTANT);
         message.setContent(round.textBuffer());
         message.setToolCalls(writeJson(round.toAssistantMessage().get("tool_calls")));
+        message.setMetadata(buildAssistantMetadata(round));
         message.setStatus(ConversationMessage.Status.COMPLETED);
         ConversationMessage saved = conversationMessageRepository.save(message);
         refreshCache(conversationId);
@@ -179,18 +181,37 @@ public class ConversationMemoryService {
         return Math.toIntExact(conversationMessageRepository.countByConversationId(conversationId) + 1);
     }
 
+    @SuppressWarnings("unchecked")
     private Map<String, Object> toChatMessage(ConversationMessage message) {
         Map<String, Object> chatMessage = new LinkedHashMap<>();
         chatMessage.put("role", message.getRole().name().toLowerCase());
         chatMessage.put("content", message.getContent() == null ? "" : message.getContent());
-        if (message.getRole() == ConversationMessage.Role.ASSISTANT && message.getToolCalls() != null) {
-            chatMessage.put("tool_calls", readJson(message.getToolCalls(), List.of()));
+        if (message.getRole() == ConversationMessage.Role.ASSISTANT) {
+            if (message.getToolCalls() != null) {
+                chatMessage.put("tool_calls", readJson(message.getToolCalls(), List.of()));
+            }
+            if (message.getMetadata() != null) {
+                Object meta = readJson(message.getMetadata(), Map.of());
+                if (meta instanceof Map<?, ?> metaMap) {
+                    Object reasoning = metaMap.get("reasoning_content");
+                    if (reasoning instanceof String rc && !rc.isEmpty()) {
+                        chatMessage.put("reasoning_content", rc);
+                    }
+                }
+            }
         }
         if (message.getRole() == ConversationMessage.Role.TOOL) {
             chatMessage.put("tool_call_id", message.getToolCallId());
             chatMessage.put("name", message.getToolName());
         }
         return chatMessage;
+    }
+
+    private String buildAssistantMetadata(RoundResult round) {
+        if (round.reasoningContent() == null || round.reasoningContent().isEmpty()) {
+            return null;
+        }
+        return writeJson(Map.of("reasoning_content", round.reasoningContent()));
     }
 
     private String generateTitle(String userMessage) {

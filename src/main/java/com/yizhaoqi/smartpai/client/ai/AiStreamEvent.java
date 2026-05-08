@@ -5,12 +5,16 @@ package com.yizhaoqi.smartpai.client.ai;
  */
 public sealed interface AiStreamEvent permits
         AiStreamEvent.TextDelta,
+        AiStreamEvent.ReasoningDelta,
         AiStreamEvent.ToolCallDelta,
         AiStreamEvent.ToolCallCompleted,
         AiStreamEvent.StreamCompleted,
         AiStreamEvent.StreamError {
 
     record TextDelta(String content) implements AiStreamEvent {
+    }
+
+    record ReasoningDelta(String content) implements AiStreamEvent {
     }
 
     record ToolCallDelta(String id, String name, String argumentsDelta, Integer index) implements AiStreamEvent {

@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
@@ -50,7 +51,12 @@ public class OpenAiClient implements AiClient {
                     .bodyToFlux(String.class)
                     .flatMapIterable(chunk -> processChunk(chunk, toolCalls))
                     .onErrorResume(error -> {
-                        logger.error("OpenAI-compatible stream request failed: {}", error.getMessage(), error);
+                        if (error instanceof WebClientResponseException responseEx) {
+                            logger.error("OpenAI-compatible stream request failed: {} - Response: {}",
+                                    responseEx.getStatusCode(), responseEx.getResponseBodyAsString(), error);
+                        } else {
+                            logger.error("OpenAI-compatible stream request failed: {}", error.getMessage(), error);
+                        }
                         return Flux.just(new AiStreamEvent.StreamError(error));
                     });
         });
@@ -109,6 +115,11 @@ public class OpenAiClient implements AiClient {
                 JsonNode usage = root.path("usage");
                 for (JsonNode choice : choices) {
                     JsonNode delta = choice.path("delta");
+                    String reasoningContent = delta.path("reasoning_content").asText("");
+                    if (!reasoningContent.isEmpty()) {
+                        events.add(new AiStreamEvent.ReasoningDelta(reasoningContent));
+                    }
+
                     String content = delta.path("content").asText("");
                     if (!content.isEmpty()) {
                         events.add(new AiStreamEvent.TextDelta(content));

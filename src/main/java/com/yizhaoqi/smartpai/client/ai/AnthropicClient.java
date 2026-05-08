@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
@@ -57,7 +58,12 @@ public class AnthropicClient implements AiClient {
                     })
                     .flatMapIterable(event -> processEvent(event, toolUses, streamState))
                     .onErrorResume(error -> {
-                        logger.error("Anthropic stream request failed: {}", error.getMessage(), error);
+                        if (error instanceof WebClientResponseException responseEx) {
+                            logger.error("Anthropic stream request failed: {} - Response: {}",
+                                    responseEx.getStatusCode(), responseEx.getResponseBodyAsString(), error);
+                        } else {
+                            logger.error("Anthropic stream request failed: {}", error.getMessage(), error);
+                        }
                         return Flux.just(new AiStreamEvent.StreamError(error));
                     });
         });

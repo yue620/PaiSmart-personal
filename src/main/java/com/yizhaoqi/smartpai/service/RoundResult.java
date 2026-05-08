@@ -9,6 +9,7 @@ import java.util.Map;
 
 public record RoundResult(
         String textBuffer,
+        String reasoningContent,
         List<ToolCallRequest> toolCalls,
         AiStreamEvent.Usage usage,
         AiStreamEvent.FinishReason finishReason,
@@ -32,6 +33,9 @@ public record RoundResult(
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("role", "assistant");
         message.put("content", textBuffer);
+        if (reasoningContent != null && !reasoningContent.isEmpty()) {
+            message.put("reasoning_content", reasoningContent);
+        }
         if (hasToolCalls()) {
             message.put("tool_calls", toolCalls.stream().map(this::toOpenAiToolCall).toList());
         }
