@@ -59,6 +59,31 @@ export const useChatStore = defineStore(SetupStoreId.Chat, () => {
     toolCalls.value = [];
   };
 
+  const renameConversation = async (id: string, title: string) => {
+    const { error } = await request({
+      url: `conversations/${id}/title`,
+      method: 'PATCH',
+      data: { title }
+    });
+    if (!error) {
+      const conv = conversations.value.find(c => c.conversationId === id);
+      if (conv) conv.title = title;
+    }
+  };
+
+  const deleteConversation = async (id: string) => {
+    const { error } = await request({
+      url: `conversations/${id}`,
+      method: 'DELETE'
+    });
+    if (!error) {
+      conversations.value = conversations.value.filter(c => c.conversationId !== id);
+      if (conversationId.value === id) {
+        createNewConversation(currentAgentId.value);
+      }
+    }
+  };
+
   const filteredConversations = computed(() => {
     if (!searchKeyword.value) return conversations.value;
     const keyword = searchKeyword.value.toLowerCase();
@@ -172,6 +197,8 @@ export const useChatStore = defineStore(SetupStoreId.Chat, () => {
     createNewConversation,
     loadConversations,
     switchConversation,
+    renameConversation,
+    deleteConversation,
     filteredConversations,
     handleWsMessage
   };

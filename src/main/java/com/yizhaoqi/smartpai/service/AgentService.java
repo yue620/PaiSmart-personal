@@ -9,7 +9,7 @@ import com.yizhaoqi.smartpai.model.ModelProvider;
 import com.yizhaoqi.smartpai.model.User;
 import com.yizhaoqi.smartpai.repository.AgentRepository;
 import com.yizhaoqi.smartpai.repository.ConversationMessageRepository;
-import com.yizhaoqi.smartpai.repository.ConversationRepository;
+import com.yizhaoqi.smartpai.repository.ChatSessionRepository;
 import com.yizhaoqi.smartpai.repository.ModelProviderRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,20 +27,20 @@ public class AgentService {
 
     private final AgentRepository agentRepository;
     private final ModelProviderRepository modelProviderRepository;
-    private final ConversationRepository conversationRepository;
+    private final ChatSessionRepository chatSessionRepository;
     private final ConversationMessageRepository conversationMessageRepository;
     private final ModelProviderService modelProviderService;
     private final ObjectMapper objectMapper;
 
     public AgentService(AgentRepository agentRepository,
                         ModelProviderRepository modelProviderRepository,
-                        ConversationRepository conversationRepository,
+                        ChatSessionRepository chatSessionRepository,
                         ConversationMessageRepository conversationMessageRepository,
                         ModelProviderService modelProviderService,
                         ObjectMapper objectMapper) {
         this.agentRepository = agentRepository;
         this.modelProviderRepository = modelProviderRepository;
-        this.conversationRepository = conversationRepository;
+        this.chatSessionRepository = chatSessionRepository;
         this.conversationMessageRepository = conversationMessageRepository;
         this.modelProviderService = modelProviderService;
         this.objectMapper = objectMapper;
@@ -142,7 +142,7 @@ public class AgentService {
         }
 
         conversationMessageRepository.deleteByAgentId(agent.getId());
-        conversationRepository.deleteByAgentId(agent.getId());
+        chatSessionRepository.deleteByAgentId(agent.getId());
         agentRepository.delete(agent);
     }
 

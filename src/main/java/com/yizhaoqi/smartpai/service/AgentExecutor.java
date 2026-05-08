@@ -66,6 +66,7 @@ public class AgentExecutor {
                 messages.add(Map.of("role", "system", "content", agent.getSystemPrompt()));
             }
             messages.addAll(memoryService.getHistory(request.conversationId()));
+            memoryService.ensureChatSession(user, agent.getId(), request.conversationId(), request.userMessage());
             memoryService.saveUserMessage(request.conversationId(), user.getId(), agent.getId(), request.runId(), request.userMessage());
             messages.add(Map.of("role", "user", "content", request.userMessage()));
 
@@ -109,7 +110,6 @@ public class AgentExecutor {
                     publisher.publish(new AgentEvent.TextChunkEvent(request.runId(), request.conversationId(), round.textBuffer()));
                 }
                 memoryService.saveAssistantMessage(request.conversationId(), user.getId(), agent.getId(), request.runId(), round);
-                memoryService.saveSummaryConversation(user, agent.getId(), request.conversationId(), request.userMessage(), round.textBuffer());
                 publisher.publish(new AgentEvent.DoneEvent(
                         request.runId(),
                         request.conversationId(),

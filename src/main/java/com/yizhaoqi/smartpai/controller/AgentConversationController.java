@@ -5,8 +5,11 @@ import com.yizhaoqi.smartpai.service.ConversationService;
 import com.yizhaoqi.smartpai.utils.JwtUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -48,6 +51,41 @@ public class AgentConversationController {
         try {
             String username = currentUsername(token);
             return ResponseEntity.ok(body(200, "success", conversationService.getConversationMessages(username, conversationId)));
+        } catch (CustomException e) {
+            return error(e);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(body(500, "Internal server error", null));
+        }
+    }
+
+    @PatchMapping("/{conversationId}/title")
+    public ResponseEntity<?> renameConversation(@RequestHeader("Authorization") String token,
+                                                @PathVariable String conversationId,
+                                                @RequestBody Map<String, String> request) {
+        try {
+            String username = currentUsername(token);
+            String title = request.get("title");
+            if (title == null || title.isBlank()) {
+                return ResponseEntity.badRequest().body(body(400, "Title cannot be empty", null));
+            }
+            conversationService.renameConversation(username, conversationId, title.trim());
+            return ResponseEntity.ok(body(200, "success", null));
+        } catch (CustomException e) {
+            return error(e);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(body(500, "Internal server error", null));
+        }
+    }
+
+    @DeleteMapping("/{conversationId}")
+    public ResponseEntity<?> deleteConversation(@RequestHeader("Authorization") String token,
+                                                @PathVariable String conversationId) {
+        try {
+            String username = currentUsername(token);
+            conversationService.deleteConversation(username, conversationId);
+            return ResponseEntity.ok(body(200, "success", null));
         } catch (CustomException e) {
             return error(e);
         } catch (Exception e) {

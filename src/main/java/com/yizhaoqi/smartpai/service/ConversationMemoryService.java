@@ -4,15 +4,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yizhaoqi.smartpai.client.ai.ToolCallRequest;
-import com.yizhaoqi.smartpai.model.Conversation;
+import com.yizhaoqi.smartpai.model.ChatSession;
 import com.yizhaoqi.smartpai.model.ConversationMessage;
 import com.yizhaoqi.smartpai.model.User;
+import com.yizhaoqi.smartpai.repository.ChatSessionRepository;
 import com.yizhaoqi.smartpai.repository.ConversationMessageRepository;
-import com.yizhaoqi.smartpai.repository.ConversationRepository;
 import com.yizhaoqi.smartpai.tool.ToolExecutionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,16 +31,16 @@ public class ConversationMemoryService {
     private static final String CACHE_PREFIX = "agent:conversation:";
 
     private final ConversationMessageRepository conversationMessageRepository;
-    private final ConversationRepository conversationRepository;
+    private final ChatSessionRepository chatSessionRepository;
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
 
     public ConversationMemoryService(ConversationMessageRepository conversationMessageRepository,
-                                     ConversationRepository conversationRepository,
+                                     ChatSessionRepository chatSessionRepository,
                                      RedisTemplate<String, String> redisTemplate,
                                      ObjectMapper objectMapper) {
         this.conversationMessageRepository = conversationMessageRepository;
-        this.conversationRepository = conversationRepository;
+        this.chatSessionRepository = chatSessionRepository;
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
     }
@@ -131,19 +130,23 @@ public class ConversationMemoryService {
     }
 
     @Transactional
-    public void saveSummaryConversation(User user,
-                                        Long agentId,
-                                        String conversationId,
-                                        String userMessage,
-                                        String assistantAnswer) {
-        Conversation conversation = new Conversation();
-        conversation.setConversationId(conversationId);
-        conversation.setAgentId(agentId);
-        conversation.setUser(user);
-        conversation.setQuestion(userMessage);
-        conversation.setAnswer(assistantAnswer == null ? "" : assistantAnswer);
-        conversation.setTitle(resolveConversationTitle(conversationId, userMessage));
-        conversationRepository.save(conversation);
+    public void ensureChatSession(User user,
+                                  Long agentId,
+                                  String conversationId,
+                                  String userMessage) {
+        chatSessionRepository.findByConversationId(conversationId).ifPresentOrElse(
+                session -> {
+                    // session exists — updatedAt is handled by @UpdateTimestamp
+                },
+                () -> {
+                    ChatSession session = new ChatSession();
+                    session.setConversationId(conversationId);
+                    session.setUser(user);
+                    session.setAgentId(agentId);
+                    session.setTitle(generateTitle(userMessage));
+                    chatSessionRepository.save(session);
+                }
+        );
     }
 
     public List<Map<String, Object>> toChatMessages(List<ConversationMessage> messages) {
@@ -190,19 +193,11 @@ public class ConversationMemoryService {
         return chatMessage;
     }
 
-    private String resolveConversationTitle(String conversationId, String userMessage) {
-        if (conversationRepository.countByConversationId(conversationId) == 0) {
-            if (userMessage == null || userMessage.isBlank()) {
-                return "New Chat";
-            }
-            return userMessage.length() <= 10 ? userMessage : userMessage.substring(0, 10);
+    private String generateTitle(String userMessage) {
+        if (userMessage == null || userMessage.isBlank()) {
+            return "New Chat";
         }
-
-        return conversationRepository.findByConversationIdOrderByTimestampDesc(conversationId, PageRequest.of(0, 1))
-                .stream()
-                .findFirst()
-                .map(Conversation::getTitle)
-                .orElse(null);
+        return userMessage.length() <= 10 ? userMessage : userMessage.substring(0, 10);
     }
 
     private List<Map<String, Object>> readCachedHistory(String conversationId) {

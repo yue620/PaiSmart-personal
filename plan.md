@@ -151,6 +151,109 @@
 | 4.13 | 验证：模型提供商 CRUD + UI 中测试连接 | ⬜ 待办 |
 | 4.14 | 验证：Agent CRUD + UI 中复制功能 | ⬜ 待办 |
 
+### 第五阶段：会话数据模型重构（解耦 + 去冗余）
+
+#### 背景
+
+当前聊天记录存在严重的耦合和冗余问题：
+
+1. **双表存同一份数据**：`conversations` 表（question + answer 一问一答压成一行）和 `conversation_messages` 表（role-based 消息模型）存储了相同对话的两份副本。每次 Agent 回复完成时，`AgentExecutor` 同时调用 `saveAssistantMessage()` + `saveSummaryConversation()`，写两遍。
+2. **title 行级冗余**：`conversations` 表的 `title` 字段在同一个 conversationId 的**每一行**都重复存储，查会话列表时需要 `GROUP BY conversationId, title` 去重。
+3. **两套并行体系**：老的 `ConversationController` 从 Redis 读原始聊天记录；新的 `AgentConversationController` 从 `conversation_messages` 读。`ChatController.getConversationList()` 和 `AgentConversationController.listConversations()` 功能重叠。
+4. **缺少会话级管理能力**：没有重命名、删除会话的接口，因为不存在独立的会话实体。
+
+#### 目标数据模型
+
+```
+变更前：
+  conversations 表（每轮对话一行，title 重复存储，question + answer 冗余）
+  conversation_messages 表（完整消息链）
+  → 同一对话存两遍，title 在 N 行中重复
+
+变更后：
+  chat_sessions 表（每个会话一行）── 一对多 ──▶ conversation_messages 表（完整消息链）
+  → 会话元信息只存一份，消息只存一份
+```
+
+`chat_sessions` 表结构：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | BIGINT (PK, AUTO_INCREMENT) | 主键 |
+| conversation_id | VARCHAR(36), UNIQUE | 会话 UUID |
+| user_id | BIGINT, NOT NULL, FK → users.id | 所属用户 |
+| agent_id | BIGINT | 关联 Agent |
+| title | VARCHAR(255) | 会话标题（只存一份） |
+| created_at | DATETIME | 创建时间 |
+| updated_at | DATETIME | 最后更新时间 |
+
+#### 任务分解
+
+##### 5.1 数据库 & 实体层
+
+| # | 任务 | 涉及文件 | 状态 |
+|---|------|---------|------|
+| 5.1.1 | 创建 `ChatSession` 实体 | `model/ChatSession.java`（新建） | ✅ 完成 |
+| 5.1.2 | 创建 `ChatSessionRepository` | `repository/ChatSessionRepository.java`（新建） | ✅ 完成 |
+| 5.1.3 | 数据迁移：从 `conversations` 表中提取不重复的会话记录写入 `chat_sessions` | SQL 迁移脚本 | ⬜ 待办 |
+
+##### 5.2 Service 层重构
+
+| # | 任务 | 涉及文件 | 说明 | 状态 |
+|---|------|---------|------|------|
+| 5.2.1 | 会话 CRUD 整合到 `ConversationService`，老 `ChatSessionService` 重命名为 `ChatExecutionService` | `service/ConversationService.java`、`service/ChatExecutionService.java` | 提供：重命名、删除、按用户/Agent 查列表 | ✅ 完成 |
+| 5.2.2 | 重构 `ConversationMemoryService.saveSummaryConversation()` → `ensureChatSession()` | `service/ConversationMemoryService.java` | 不再往 `conversations` 表写摘要，改为创建/更新 `chat_sessions` 记录 | ✅ 完成 |
+| 5.2.3 | 重构 `ConversationMemoryService.resolveConversationTitle()` → `generateTitle()` | `service/ConversationMemoryService.java` | 简化为纯标题生成，不再查老表 | ✅ 完成 |
+| 5.2.4 | 重构 `ConversationService` 会话列表查询 | `service/ConversationService.java` | `getUserConversationList()` 改为从 `chat_sessions` 查询，去掉 `GROUP BY` | ✅ 完成 |
+| 5.2.5 | 删除 `ConversationService.recordConversation()` 及老方法 | `service/ConversationService.java` | 老的一问一答记录、管理员查询方法已全部删除 | ✅ 完成 |
+
+##### 5.3 Controller 层清理
+
+| # | 任务 | 涉及文件 | 说明 | 状态 |
+|---|------|---------|------|------|
+| 5.3.1 | 合并会话列表接口到 `AgentConversationController` | `controller/AgentConversationController.java`、`controller/ChatController.java` | 删除 `ChatController.getConversationList()`，统一用 `GET /api/v1/conversations` | ✅ 完成 |
+| 5.3.2 | 新增重命名接口 `PATCH /api/v1/conversations/{conversationId}/title` | `controller/AgentConversationController.java` | 仅更新 `chat_sessions` 一行 | ✅ 完成 |
+| 5.3.3 | 新增删除会话接口 `DELETE /api/v1/conversations/{conversationId}` | `controller/AgentConversationController.java` | 删除 `chat_sessions` + 关联的 `conversation_messages` | ✅ 完成 |
+| 5.3.4 | 删除 `ConversationController` | `controller/ConversationController.java` | 老的 Redis 对话历史查询已删除 | ✅ 完成 |
+
+##### 5.4 废弃老表
+
+| # | 任务 | 涉及文件 | 说明 | 状态 |
+|---|------|---------|------|------|
+| 5.4.1 | 删除 `Conversation` 实体 | `model/Conversation.java` | 已删除 | ✅ 完成 |
+| 5.4.2 | 删除 `ConversationRepository` | `repository/ConversationRepository.java` | 已整个删除 | ✅ 完成 |
+| 5.4.3 | 清理 `AdminController` 中的老对话历史查询 | `controller/AdminController.java` | AdminController 的对话查询基于 Redis，不依赖老表，暂不改动 | ⏭️ 跳过 |
+
+##### 5.5 前端适配
+
+| # | 任务 | 涉及文件 | 说明 | 状态 |
+|---|------|---------|------|------|
+| 5.5.1 | Chat Store 统一调用 `GET /api/v1/conversations` | `store/modules/chat/index.ts` | 已确认统一，新增 `renameConversation` / `deleteConversation` 方法 | ✅ 完成 |
+| 5.5.2 | 会话侧边栏添加重命名功能 | `views/chat/modules/conversation-sidebar.vue` | 双击进入编辑 + 右键菜单 Rename | ✅ 完成 |
+| 5.5.3 | 会话侧边栏添加删除功能 | `views/chat/modules/conversation-sidebar.vue` | 右键菜单 Delete | ✅ 完成 |
+| 5.5.4 | 更新 TypeScript 类型定义 | `typings/api.d.ts` | 接口返回字段兼容，无需改动 | ⏭️ 跳过 |
+
+##### 5.6 验证
+
+| # | 任务 | 状态 |
+|---|------|------|
+| 5.6.1 | 验证：新建会话 → 发消息 → 自动生成 title → 会话列表正确展示 | ⬜ 待办 |
+| 5.6.2 | 验证：重命名会话 → 刷新后 title 保持 | ⬜ 待办 |
+| 5.6.3 | 验证：删除会话 → 消息一并清除 | ⬜ 待办 |
+| 5.6.4 | 验证：老数据迁移后会话列表不丢失 | ⬜ 待办 |
+
+#### 实施顺序
+
+```
+5.1（数据库 + 实体） → 5.2（Service 重构） → 5.3（Controller 清理） → 5.4（废弃老表） → 5.5（前端适配） → 5.6（验证）
+```
+
+注意事项：
+- 5.4（废弃老表）必须在 5.2 和 5.3 全部完成后再执行，确保所有引用已迁移
+- 现有的 `ChatSessionService`（WebSocket 聊天会话管理）需要重命名以避免冲突，建议改为 `ChatExecutionService` 或将新的会话 CRUD 逻辑直接放入 `ConversationService`
+
+---
+
 ### 总结
 
 | 阶段              | 总任务数   | 已完成    | 状态       |
@@ -159,4 +262,5 @@
 | 第二阶段：数据模型与 CRUD | 20     | 19     | 🟡 待验证   |
 | 第三阶段：工具调用架构     | 22     | 19     | 🟡 待验证   |
 | 第四阶段：前端重构       | 14     | 11     | 🟡 待验证   |
-| **合计**          | **65** | **56** | **86%** |
+| 第五阶段：会话数据模型重构   | 20     | 16     | 🟡 待验证   |
+| **合计**          | **85** | **72** | **85%** |

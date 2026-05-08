@@ -8,7 +8,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yizhaoqi.smartpai.service.ChatSessionService;
+import com.yizhaoqi.smartpai.service.ChatExecutionService;
 import com.yizhaoqi.smartpai.utils.JwtUtils;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -17,7 +17,7 @@ import java.util.Map;
 public class ChatWebSocketHandler extends TextWebSocketHandler {
     
     private static final Logger logger = LoggerFactory.getLogger(ChatWebSocketHandler.class);
-    private final ChatSessionService chatSessionService;
+    private final ChatExecutionService chatSessionService;
     private final ConcurrentHashMap<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final JwtUtils jwtUtils;
@@ -25,7 +25,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     // 内部指令令牌 - 可以从配置文件读取
     private static final String INTERNAL_CMD_TOKEN = "WSS_STOP_CMD_" + System.currentTimeMillis() % 1000000;
 
-    public ChatWebSocketHandler(ChatSessionService chatSessionService, JwtUtils jwtUtils) {
+    public ChatWebSocketHandler(ChatExecutionService chatSessionService, JwtUtils jwtUtils) {
         this.chatSessionService = chatSessionService;
         this.jwtUtils = jwtUtils;
     }

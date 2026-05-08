@@ -38,6 +38,42 @@ function handleSwitchConversation(id: string) {
   chatStore.switchConversation(id);
 }
 
+const editingId = ref<string>('');
+const editingTitle = ref<string>('');
+
+function handleStartRename(conv: Api.Chat.Conversation) {
+  editingId.value = conv.conversationId;
+  editingTitle.value = conv.title || '';
+}
+
+function handleFinishRename() {
+  if (editingId.value && editingTitle.value.trim()) {
+    chatStore.renameConversation(editingId.value, editingTitle.value.trim());
+  }
+  editingId.value = '';
+  editingTitle.value = '';
+}
+
+function handleDelete(id: string) {
+  chatStore.deleteConversation(id);
+  showContextMenu.value = false;
+}
+
+const showContextMenu = ref(false);
+const contextMenuPos = ref({ x: 0, y: 0 });
+const contextConv = ref<Api.Chat.Conversation | null>(null);
+
+function handleContextMenu(e: MouseEvent, conv: Api.Chat.Conversation) {
+  e.preventDefault();
+  contextConv.value = conv;
+  contextMenuPos.value = { x: e.clientX, y: e.clientY };
+  showContextMenu.value = true;
+}
+
+function handleClickOutside() {
+  showContextMenu.value = false;
+}
+
 function handleEditAgent() {
   if (currentAgent.value) {
     emit('editAgent', currentAgent.value);
@@ -124,7 +160,7 @@ onMounted(() => {
     </div>
 
     <!-- Conversation list -->
-    <div class="flex-1 overflow-y-auto px-2">
+    <div class="flex-1 overflow-y-auto px-2" @click="handleClickOutside">
       <template v-if="filteredConversations.length > 0">
         <div
           v-for="conv in filteredConversations"
@@ -132,13 +168,28 @@ onMounted(() => {
           class="conv-item"
           :class="{ active: conv.conversationId === conversationId }"
           @click="handleSwitchConversation(conv.conversationId)"
+          @dblclick="handleStartRename(conv)"
+          @contextmenu="handleContextMenu($event, conv)"
         >
-          <div class="conv-title">
-            {{ conv.title || 'New Chat' }}
-          </div>
-          <div class="conv-time">
-            {{ formatTime(conv.lastUpdate) }}
-          </div>
+          <template v-if="editingId === conv.conversationId">
+            <input
+              v-model="editingTitle"
+              class="conv-rename-input"
+              @blur="handleFinishRename"
+              @keydown.enter="handleFinishRename"
+              @keydown.escape="editingId = ''"
+              @click.stop
+              autofocus
+            />
+          </template>
+          <template v-else>
+            <div class="conv-title">
+              {{ conv.title || 'New Chat' }}
+            </div>
+            <div class="conv-time">
+              {{ formatTime(conv.lastUpdate) }}
+            </div>
+          </template>
         </div>
       </template>
 
@@ -151,6 +202,24 @@ onMounted(() => {
         </div>
       </template>
     </div>
+
+    <!-- Context menu -->
+    <Teleport to="body">
+      <div
+        v-if="showContextMenu && contextConv"
+        class="context-menu"
+        :style="{ left: contextMenuPos.x + 'px', top: contextMenuPos.y + 'px' }"
+      >
+        <div class="context-menu-item" @click="handleStartRename(contextConv!); showContextMenu = false">
+          <icon-lucide:pencil class="text-14px" />
+          <span>Rename</span>
+        </div>
+        <div class="context-menu-item danger" @click="handleDelete(contextConv!.conversationId)">
+          <icon-lucide:trash-2 class="text-14px" />
+          <span>Delete</span>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -305,5 +374,69 @@ onMounted(() => {
 .conv-time {
   font-size: 11px;
   color: #a1a1aa;
+}
+
+.conv-rename-input {
+  width: 100%;
+  padding: 2px 4px;
+  font-size: 13px;
+  border: 1px solid #3b82f6;
+  border-radius: 4px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+}
+
+:root.dark .context-menu {
+  border-color: #3f3f46;
+  background: #27272a;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #18181b;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.context-menu-item:hover {
+  background: #f4f4f5;
+}
+
+:root.dark .context-menu-item {
+  color: #e4e4e7;
+}
+
+:root.dark .context-menu-item:hover {
+  background: #3f3f46;
+}
+
+.context-menu-item.danger {
+  color: #ef4444;
+}
+
+.context-menu-item.danger:hover {
+  background: #fef2f2;
+}
+
+:root.dark .context-menu-item.danger:hover {
+  background: #3f1d1d;
 }
 </style>

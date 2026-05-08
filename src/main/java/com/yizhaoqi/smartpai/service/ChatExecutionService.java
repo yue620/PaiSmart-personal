@@ -18,9 +18,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 @Service
-public class ChatSessionService {
+public class ChatExecutionService {
 
-    private static final Logger logger = LoggerFactory.getLogger(ChatSessionService.class);
+    private static final Logger logger = LoggerFactory.getLogger(ChatExecutionService.class);
 
     private final AgentExecutor agentExecutor;
     private final WebSocketPublisher webSocketPublisher;
@@ -28,7 +28,7 @@ public class ChatSessionService {
     private final ExecutorService executorService = Executors.newCachedThreadPool();
     private final Map<String, AgentRunHandle> runs = new ConcurrentHashMap<>();
 
-    public ChatSessionService(AgentExecutor agentExecutor,
+    public ChatExecutionService(AgentExecutor agentExecutor,
                               WebSocketPublisher webSocketPublisher,
                               UserRepository userRepository) {
         this.agentExecutor = agentExecutor;
