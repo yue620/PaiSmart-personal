@@ -160,10 +160,10 @@ public class ChatHandler {
                                         // 没有新内容，可以认为响应已完成
                                         responseFuture.complete(responseBuilder.toString());
 
-                                        // 发送响应完成通知
+                                        // 1. 发送响应完成通知
                                         sendCompletionNotification(session);
 
-                                        // 更新对话历史
+                                        //2. 更新对话历史
                                         String completeResponse = responseBuilder.toString();
                                         updateConversationHistory(conversationId,userId, userMessage, completeResponse);
 
@@ -171,7 +171,7 @@ public class ChatHandler {
                                         String redisKey = "user:" + userId + ":current_conversation";
                                         logger.info("对话存储信息 - Redis键: {}, 值: {}", redisKey, conversationId);
 
-                                        // 清理会话响应构建器
+                                        // 3. 清理会话响应构建器
                                         responseBuilders.remove(session.getId());
                                         responseFutures.remove(session.getId());
                                         logger.info("消息处理完成，用户ID: {}", userId);
