@@ -8,7 +8,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yizhaoqi.smartpai.service.ChatHandler;
+import com.yizhaoqi.smartpai.service.ChatSessionService;
 import com.yizhaoqi.smartpai.utils.JwtUtils;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -17,7 +17,7 @@ import java.util.Map;
 public class ChatWebSocketHandler extends TextWebSocketHandler {
     
     private static final Logger logger = LoggerFactory.getLogger(ChatWebSocketHandler.class);
-    private final ChatHandler chatHandler;
+    private final ChatSessionService chatSessionService;
     private final ConcurrentHashMap<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final JwtUtils jwtUtils;
@@ -25,8 +25,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     // 内部指令令牌 - 可以从配置文件读取
     private static final String INTERNAL_CMD_TOKEN = "WSS_STOP_CMD_" + System.currentTimeMillis() % 1000000;
 
-    public ChatWebSocketHandler(ChatHandler chatHandler, JwtUtils jwtUtils) {
-        this.chatHandler = chatHandler;
+    public ChatWebSocketHandler(ChatSessionService chatSessionService, JwtUtils jwtUtils) {
+        this.chatSessionService = chatSessionService;
         this.jwtUtils = jwtUtils;
     }
 
@@ -55,9 +55,15 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     
                     // 只有包含正确内部令牌的停止指令才处理
                     if ("stop".equals(messageType) && INTERNAL_CMD_TOKEN.equals(internalToken)) {
-                        // 处理停止指令
-                        logger.info("收到有效的停止按钮指令，用户ID: {}，会话ID: {}", userId, session.getId());
-                        chatHandler.stopResponse(userId, session);
+                        String runId = stringValue(jsonMessage.get("runId"));
+                        if (runId == null || runId.isBlank()) {
+                            sendErrorMessage(session, "停止指令缺少runId");
+                            return;
+                        }
+                        boolean stopped = chatSessionService.stopRun(runId);
+                        if (!stopped) {
+                            sendErrorMessage(session, "未找到正在运行的任务: " + runId);
+                        }
                         return;
                     }
 
@@ -65,6 +71,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     if ("message".equals(messageType)) {
                         String content = (String) jsonMessage.get("content");
                         String conversationId = (String) jsonMessage.get("conversationId");
+                        Long agentId = longValue(jsonMessage.get("agentId"));
+                        String runId = stringValue(jsonMessage.get("runId"));
 
                         if (content == null || content.trim().isEmpty()) {
                             logger.warn("收到空消息内容，用户ID: {}", userId);
@@ -80,7 +88,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
 
                         logger.info("处理聊天消息，用户ID: {}, 会话ID: {}, 内容长度: {}",
                                 userId, conversationId, content.length());
-                        chatHandler.processMessage(userId, content, conversationId, session);
+                        chatSessionService.processMessage(userId, content, conversationId, agentId, runId, session);
                         return;
                     }
 
@@ -148,5 +156,23 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
      */
     public static String getInternalCmdToken() {
         return INTERNAL_CMD_TOKEN;
+    }
+
+    private String stringValue(Object value) {
+        return value == null ? null : value.toString();
+    }
+
+    private Long longValue(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.parseLong(value.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 } 

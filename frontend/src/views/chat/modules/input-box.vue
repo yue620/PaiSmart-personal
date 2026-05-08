@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const chatStore = useChatStore();
+const agentStore = useAgentStore();
 const { input, list, wsStatus, wsData } = storeToRefs(chatStore);
 
 const latestMessage = computed(() => {
@@ -17,86 +18,73 @@ const sendable = computed(
 );
 
 watch(wsData, val => {
-  const data = JSON.parse(val);
-  const assistant = list.value[list.value.length - 1];
-
-  if (data.type === 'completion' && data.status === 'finished' && assistant.status !== 'error') {
-    assistant.status = 'finished';
-
-    // 🔥 响应完成后，刷新会话列表以获取最新标题
-    setTimeout(() => {
-      chatStore.loadConversations();
-      console.log('✅ AI响应完成，已刷新会话列表');
-    }, 10000); // 延迟10秒，确保后端已保存标题并生成AI标题
-  }
-
-  if (data.error) assistant.status = 'error';
-  else if (data.chunk) {
-    assistant.status = 'loading';
-    assistant.content += data.chunk;
-  }
+  if (!val) return;
+  chatStore.handleWsMessage(val);
 });
 
 const handleSend = async () => {
-  //  判断是否正在发送, 如果发送中，则停止ai继续响应
   if (isSending.value) {
     const { error, data } = await request<Api.Chat.Token>({ url: 'chat/websocket-token', baseURL: 'proxy-api' });
     if (error) return;
 
-    chatStore.wsSend(JSON.stringify({ type: 'stop', _internal_cmd_token: data.cmdToken }));
+    chatStore.wsSend(JSON.stringify({
+      type: 'stop',
+      runId: chatStore.currentRunId,
+      _internal_cmd_token: data.cmdToken
+    }));
 
     list.value[list.value.length - 1].status = 'finished';
     if (!latestMessage.value.content) list.value.pop();
     return;
   }
 
-  // 确保有 conversationId，如果没有则生成新的
   if (!chatStore.conversationId) {
     chatStore.conversationId = crypto.randomUUID();
   }
+
+  const runId = `run_${Date.now()}`;
+  chatStore.currentRunId = runId;
 
   list.value.push({
     content: input.value.message,
     role: 'user'
   });
 
-  // 🔥 发送 JSON 格式消息（符合后端 ChatWebSocketHandler 严格模式）
   chatStore.wsSend(
     JSON.stringify({
       type: 'message',
       content: input.value.message,
-      conversationId: chatStore.conversationId
+      conversationId: chatStore.conversationId,
+      agentId: agentStore.currentAgentId,
+      runId
     })
   );
 
   list.value.push({
     content: '',
     role: 'assistant',
-    status: 'pending'
+    status: 'pending',
+    toolCalls: []
   });
   input.value.message = '';
 };
 
 const inputRef = ref();
-// 手动插入换行符（确保所有浏览器兼容）
+
 const insertNewline = () => {
   const textarea = inputRef.value;
   const start = textarea.selectionStart;
   const end = textarea.selectionEnd;
 
-  // 在光标位置插入换行符
   input.value.message = `${input.value.message.substring(0, start)}\n${input.value.message.substring(end)}`;
 
-  // 更新光标位置（在插入的换行符之后）
   nextTick(() => {
     textarea.selectionStart = start + 1;
     textarea.selectionEnd = start + 1;
-    textarea.focus(); // 确保保持焦点
+    textarea.focus();
   });
 };
 
-// ctrl + enter 换行
-// enter 发送
 const handShortcut = (e: KeyboardEvent) => {
   if (e.key === 'Enter') {
     e.preventDefault();
@@ -113,16 +101,20 @@ const handShortcut = (e: KeyboardEvent) => {
     <textarea
       ref="inputRef"
       v-model.trim="input.message"
-      placeholder="发送消息"
+      placeholder="Send a message..."
       class="min-h-10 w-full cursor-text resize-none b-none bg-transparent color-#333 caret-[rgb(var(--primary-color))] outline-none dark:color-#f1f1f1"
       @keydown="handShortcut"
     />
     <div class="flex items-center justify-between pt-2">
-      <div class="flex items-center text-18px color-gray-500">
-        <NText class="text-14px">连接状态：</NText>
-        <icon-eos-icons:loading v-if="wsStatus === 'CONNECTING'" class="color-yellow" />
-        <icon-fluent:plug-connected-checkmark-20-filled v-else-if="wsStatus === 'OPEN'" class="color-green" />
-        <icon-tabler:plug-connected-x v-else class="color-red" />
+      <div class="flex items-center gap-3 text-14px color-gray-500">
+        <div class="flex items-center gap-1">
+          <icon-eos-icons:loading v-if="wsStatus === 'CONNECTING'" class="text-18px color-yellow" />
+          <icon-fluent:plug-connected-checkmark-20-filled v-else-if="wsStatus === 'OPEN'" class="text-18px color-green" />
+          <icon-tabler:plug-connected-x v-else class="text-18px color-red" />
+        </div>
+        <span v-if="agentStore.currentAgent" class="text-12px op-60">
+          {{ agentStore.currentAgent.name }} / {{ agentStore.currentAgent.modelName }}
+        </span>
       </div>
       <NButton :disabled="sendable" strong circle type="primary" @click="handleSend">
         <template #icon>

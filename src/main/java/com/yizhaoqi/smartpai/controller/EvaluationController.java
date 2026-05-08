@@ -147,6 +147,7 @@ public class EvaluationController {
             case HYBRID -> "混合检索（KNN + BM25 rescore）";
             case KNN_ONLY -> "纯向量检索（仅 KNN）";
             case BM25_ONLY -> "纯文本检索（仅 BM25）";
+            case RRF -> "RRF 融合检索（KNN + BM25 + Reciprocal Rank Fusion）";
         };
     }
 

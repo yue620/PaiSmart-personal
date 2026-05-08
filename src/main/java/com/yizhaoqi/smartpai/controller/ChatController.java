@@ -1,44 +1,39 @@
 package com.yizhaoqi.smartpai.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yizhaoqi.smartpai.exception.CustomException;
 import com.yizhaoqi.smartpai.handler.ChatWebSocketHandler;
-import com.yizhaoqi.smartpai.service.ChatHandler;
+import com.yizhaoqi.smartpai.service.ChatSessionService;
 import com.yizhaoqi.smartpai.service.ConversationService;
 import com.yizhaoqi.smartpai.utils.JwtUtils;
 import com.yizhaoqi.smartpai.utils.LogUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketSession;
-import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Component
 @RestController
 @RequestMapping("/api/v1/chat")
-public class ChatController extends TextWebSocketHandler {
+public class ChatController {
 
-    private final ChatHandler chatHandler;
     private final ConversationService conversationService;
+    private final ChatSessionService chatSessionService;
     private final JwtUtils jwtUtils;
     private static final Logger logger = LoggerFactory.getLogger(ChatController.class);
-    public ChatController(ChatHandler chatHandler,
-                         ConversationService conversationService,
+    public ChatController(ConversationService conversationService,
+                         ChatSessionService chatSessionService,
                          JwtUtils jwtUtils) {
-        this.chatHandler = chatHandler;
         this.conversationService = conversationService;
+        this.chatSessionService = chatSessionService;
         this.jwtUtils = jwtUtils;
     }
 
@@ -101,63 +96,6 @@ public class ChatController extends TextWebSocketHandler {
         }
     }
 
-    @Override
-    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
-        String payload = message.getPayload();
-        String userId = (String) session.getAttributes().get("userId");
-        if (userId == null) {
-            userId = session.getId(); // Fallback
-        }
-
-        LogUtils.PerformanceMonitor monitor = LogUtils.startPerformanceMonitor("WEBSOCKET_CHAT");
-
-        try {
-            String conversationId = null;
-            String content = payload;
-
-            // 支持JSON格式
-            if (payload.trim().startsWith("{")) {
-                try {
-                    Map<String, Object> map = new ObjectMapper().readValue(payload, Map.class);
-                    conversationId = (String) map.get("conversationId");
-                    content = (String) map.getOrDefault("content", map.get("message"));
-                } catch (Exception e) {
-                    LogUtils.logBusiness("WEBSOCKET_CHAT", userId, "JSON解析失败，当作纯文本处理");
-                }
-            }
-
-            // 验证消息内容
-            if (content == null || content.trim().isEmpty()) {
-                LogUtils.logBusiness("WEBSOCKET_CHAT", userId, "收到空消息内容，拒绝处理");
-                session.sendMessage(new TextMessage("{\"error\":\"消息内容不能为空\"}"));
-                monitor.end("消息内容为空");
-                return;
-            }
-
-            // 严格验证conversationId（前端必须提供）
-            if (conversationId == null || conversationId.trim().isEmpty()) {
-                LogUtils.logBusiness("WEBSOCKET_CHAT", userId, "缺少会话ID，拒绝处理");
-                session.sendMessage(new TextMessage("{\"error\":\"会话ID不能为空\"}"));
-                monitor.end("缺少会话ID");
-                return;
-            }
-
-            LogUtils.logChat(userId, session.getId(), "USER_MESSAGE", content.length());
-            LogUtils.logBusiness("WEBSOCKET_CHAT", userId, "处理WebSocket聊天消息: conversationId=%s, messageLength=%d",
-                                conversationId, content.length());
-
-            chatHandler.processMessage(userId, content, conversationId, session);
-
-            LogUtils.logUserOperation(userId, "WEBSOCKET_CHAT", "message_processing", "SUCCESS");
-            monitor.end("WebSocket消息处理成功");
-
-        } catch (Exception e) {
-            LogUtils.logBusinessError("WEBSOCKET_CHAT", userId, "WebSocket消息处理失败", e);
-            monitor.end("WebSocket消息处理失败: " + e.getMessage());
-            throw e;
-        }
-    }
-    
     /**
      * 获取WebSocket停止指令Token
      */
@@ -189,5 +127,15 @@ public class ChatController extends TextWebSocketHandler {
                 "data", null
             ));
         }
+    }
+
+    @PostMapping("/runs/{runId}/stop")
+    public ResponseEntity<?> stopRun(@PathVariable String runId) {
+        boolean stopped = chatSessionService.stopRun(runId);
+        return ResponseEntity.ok(Map.of(
+                "code", 200,
+                "message", "success",
+                "data", Map.of("stopped", stopped)
+        ));
     }
 }

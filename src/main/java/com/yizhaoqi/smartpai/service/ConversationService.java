@@ -1,9 +1,12 @@
 package com.yizhaoqi.smartpai.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yizhaoqi.smartpai.exception.CustomException;
-import com.yizhaoqi.smartpai.handler.ChatWebSocketHandler;
 import com.yizhaoqi.smartpai.model.Conversation;
+import com.yizhaoqi.smartpai.model.ConversationMessage;
 import com.yizhaoqi.smartpai.model.User;
+import com.yizhaoqi.smartpai.repository.ConversationMessageRepository;
 import com.yizhaoqi.smartpai.repository.ConversationRepository;
 import com.yizhaoqi.smartpai.repository.UserRepository;
 import org.slf4j.Logger;
@@ -26,6 +29,10 @@ public class ConversationService {
     private static final Logger logger = LoggerFactory.getLogger(ConversationService.class);
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private ConversationMessageRepository conversationMessageRepository;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     /**
      * 记录用户的对话历史。
@@ -123,36 +130,87 @@ public class ConversationService {
      * @return 会话列表，每个会话包含 conversationId、title、lastUpdate
      */
     public List<Map<String, Object>> getUserConversationList(String username) {
-        // 获取用户实体
         User user = userRepository
                 .findByUsername(username)
                 .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
 
-        // 查询会话列表
         List<Object[]> results = conversationRepository.findUserConversationList(user.getId());
+        return formatConversationRows(results);
+    }
 
-        // 🔥 添加日志：查看原始数据
+    public List<Map<String, Object>> getUserConversationList(String username, Long agentId) {
+        User user = userRepository
+                .findByUsername(username)
+                .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
+
+        List<Object[]> results = agentId == null
+                ? conversationRepository.findUserConversationList(user.getId())
+                : conversationRepository.findUserConversationListByAgent(user.getId(), agentId);
+        return formatConversationRows(results);
+    }
+
+    public List<Map<String, Object>> getConversationMessages(String username, String conversationId) {
+        User user = userRepository
+                .findByUsername(username)
+                .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
+        List<ConversationMessage> messages = conversationMessageRepository.findByConversationIdOrderBySequenceNo(conversationId);
+        boolean canRead = messages.stream().allMatch(message -> user.getId().equals(message.getUserId()))
+                || user.getRole() == User.Role.ADMIN;
+        if (!canRead) {
+            throw new CustomException("No permission to access conversation messages", HttpStatus.FORBIDDEN);
+        }
+        return messages.stream().map(this::toMessageResponse).toList();
+    }
+
+    private List<Map<String, Object>> formatConversationRows(List<Object[]> results) {
         logger.debug("查询到 {} 条原始会话记录", results.size());
 
-        // 转换为 Map 格式
         List<Map<String, Object>> conversations = new ArrayList<>();
         for (Object[] row : results) {
             Map<String, Object> conv = new HashMap<>();
-            conv.put("conversationId", row[0]);      // String
-            conv.put("title", row[1]);               // String
+            conv.put("conversationId", row[0]);
+            conv.put("title", row[1]);
 
-            // 🔥 修复：将 LocalDateTime 转换为字符串
             Object lastUpdateObj = row[2];
             String lastUpdate = lastUpdateObj != null ? lastUpdateObj.toString() : null;
             conv.put("lastUpdate", lastUpdate);
 
-            // 🔥 添加日志：查看每条记录
             logger.debug("会话数据 - ID: {}, 标题: {}, 最后更新: {}", row[0], row[1], lastUpdate);
-
             conversations.add(conv);
         }
 
         logger.debug("转换后的会话列表大小: {}", conversations.size());
         return conversations;
+    }
+
+    private Map<String, Object> toMessageResponse(ConversationMessage message) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("id", message.getId());
+        response.put("conversationId", message.getConversationId());
+        response.put("userId", message.getUserId());
+        response.put("agentId", message.getAgentId());
+        response.put("runId", message.getRunId());
+        response.put("role", message.getRole().name().toLowerCase(java.util.Locale.ROOT));
+        response.put("content", message.getContent());
+        response.put("sequenceNo", message.getSequenceNo());
+        response.put("toolCalls", readJson(message.getToolCalls()));
+        response.put("toolCallId", message.getToolCallId());
+        response.put("toolName", message.getToolName());
+        response.put("toolArguments", readJson(message.getToolArguments()));
+        response.put("metadata", readJson(message.getMetadata()));
+        response.put("status", message.getStatus() == null ? null : message.getStatus().name());
+        response.put("createdAt", message.getCreatedAt());
+        return response;
+    }
+
+    private Object readJson(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(value, Object.class);
+        } catch (JsonProcessingException e) {
+            return value;
+        }
     }
 }

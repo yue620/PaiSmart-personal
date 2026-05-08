@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
         //新增索引
         @Index(name = "idx_conversation_id",columnList = "conversation_id"),
         @Index(name = "idx_user_conversation",columnList = "user_id,conversation_id"),
+        @Index(name = "idx_agent_id", columnList = "agent_id"),
 })
 public class Conversation {
 
@@ -27,6 +28,9 @@ public class Conversation {
 
     @Column(name = "conversation_id",nullable = false, length = 36)
     private String conversationId;
+
+    @Column(name = "agent_id")
+    private Long agentId;
 
     @Column(name = "title",nullable = true, length = 255)
     private String title;

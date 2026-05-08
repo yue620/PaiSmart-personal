@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-import { nextTick } from 'vue';
 import { VueMarkdownIt } from 'vue-markdown-shiki';
 import { formatDate } from '@/utils/common';
 defineOptions({ name: 'ChatMessage' });
@@ -11,26 +9,21 @@ const authStore = useAuthStore();
 
 function handleCopy(content: string) {
   navigator.clipboard.writeText(content);
-  window.$message?.success('已复制');
+  window.$message?.success('Copied');
 }
 
 const chatStore = useChatStore();
 
-// 存储文件名和对应的事件处理
 const sourceFiles = ref<Array<{ fileName: string; id: string }>>([]);
 
-// 处理来源文件链接的函数
 function processSourceLinks(text: string): string {
-  // 匹配 (来源#数字: 文件名) 的正则表达式
   const sourcePattern = /\(来源#(\d+):\s*([^)]+)\)/g;
 
   return text.replace(sourcePattern, (_match, sourceNum, fileName) => {
-    // 为文件名创建可点击的链接
     const linkClass = 'source-file-link';
     const encodedFileName = encodeURIComponent(fileName.trim());
     const fileId = `source-file-${sourceFiles.value.length}`;
 
-    // 存储文件信息
     sourceFiles.value.push({
       fileName: encodedFileName,
       id: fileId
@@ -44,7 +37,6 @@ const content = computed(() => {
   chatStore.scrollToBottom?.();
   const rawContent = props.msg.content ?? '';
 
-  // 只对助手消息处理来源链接
   if (props.msg.role === 'assistant') {
     return processSourceLinks(rawContent);
   }
@@ -52,11 +44,9 @@ const content = computed(() => {
   return rawContent;
 });
 
-// 处理内容点击事件（事件委托）
 function handleContentClick(event: MouseEvent) {
   const target = event.target as HTMLElement;
 
-  // 检查点击的是否是文件链接
   if (target.classList.contains('source-file-link')) {
     const fileId = target.getAttribute('data-file-id');
     if (fileId) {
@@ -68,18 +58,15 @@ function handleContentClick(event: MouseEvent) {
   }
 }
 
-// 处理来源文件点击事件
 async function handleSourceFileClick(fileName: string) {
   const decodedFileName = decodeURIComponent(fileName);
-  console.log('点击了来源文件:', decodedFileName);
 
   try {
-    window.$message?.loading(`正在获取文件下载链接: ${decodedFileName}`, {
+    window.$message?.loading(`Fetching download link: ${decodedFileName}`, {
       duration: 0,
       closable: false
     });
 
-    // 调用文件下载接口
     const { error, data } = await request<Api.Document.DownloadResponse>({
       url: 'documents/download',
       params: {
@@ -92,21 +79,49 @@ async function handleSourceFileClick(fileName: string) {
     window.$message?.destroyAll();
 
     if (error) {
-      window.$message?.error(`文件下载失败: ${error.response?.data?.message || '未知错误'}`);
+      window.$message?.error(`Download failed: ${error.response?.data?.message || 'Unknown error'}`);
       return;
     }
 
     if (data?.downloadUrl) {
-      // 在新窗口打开下载链接
       window.open(data.downloadUrl, '_blank');
-      window.$message?.success(`文件下载链接已打开: ${decodedFileName}`);
+      window.$message?.success(`Download link opened: ${decodedFileName}`);
     } else {
-      window.$message?.error('未能获取到下载链接');
+      window.$message?.error('Failed to get download link');
     }
   } catch (err) {
     window.$message?.destroyAll();
-    console.error('文件下载失败:', err);
-    window.$message?.error(`文件下载失败: ${decodedFileName}`);
+    window.$message?.error(`Download failed: ${decodedFileName}`);
+  }
+}
+
+function toolStatusTag(status: string) {
+  const map: Record<string, 'success' | 'error' | 'warning' | 'default'> = {
+    success: 'success',
+    error: 'error',
+    permission_denied: 'warning',
+    pending: 'default'
+  };
+  return map[status] || 'default';
+}
+
+function toolStatusLabel(status: string) {
+  const map: Record<string, string> = {
+    success: 'Done',
+    error: 'Error',
+    permission_denied: 'Denied',
+    pending: 'Running...'
+  };
+  return map[status] || status;
+}
+
+function formatArgs(args: any) {
+  if (!args) return '';
+  if (typeof args === 'string') return args;
+  try {
+    return JSON.stringify(args, null, 2);
+  } catch {
+    return String(args);
   }
 }
 </script>
@@ -131,14 +146,47 @@ async function handleSourceFileClick(fileName: string) {
         <NText class="text-3 color-gray-500">{{ formatDate(msg.timestamp) }}</NText>
       </div>
     </div>
+
     <NText v-if="msg.status === 'pending'">
       <icon-eos-icons:three-dots-loading class="ml-12 mt-2 text-8" />
     </NText>
-    <NText v-else-if="msg.status === 'error'" class="ml-12 mt-2 italic">服务器繁忙，请稍后再试</NText>
-    <div v-else-if="msg.role === 'assistant'" class="mt-2 pl-12" @click="handleContentClick">
+    <NText v-else-if="msg.status === 'error'" class="ml-12 mt-2 italic">Server busy, please try again later</NText>
+
+    <!-- Tool calls -->
+    <div v-if="msg.toolCalls && msg.toolCalls.length > 0" class="ml-12 mt-2">
+      <NCollapse :default-expanded-names="[]" arrow-placement="left">
+        <NCollapseItem v-for="tc in msg.toolCalls" :key="tc.toolCallId" :name="tc.toolCallId">
+          <template #header>
+            <div class="flex items-center gap-2">
+              <icon-eos-icons:loading v-if="tc.status === 'pending'" class="text-14px color-blue" />
+              <icon-ic-round-check-circle v-else-if="tc.status === 'success'" class="text-14px color-green" />
+              <icon-ic-round-error v-else class="text-14px color-red" />
+              <span class="text-13px font-500">{{ tc.displayName || tc.toolName }}</span>
+              <NTag v-if="tc.status !== 'pending'" :type="toolStatusTag(tc.status)" size="small" round>
+                {{ toolStatusLabel(tc.status) }}
+                <span v-if="tc.durationMs" class="ml-1 op-70">{{ tc.durationMs }}ms</span>
+              </NTag>
+            </div>
+          </template>
+          <div class="text-13px">
+            <div v-if="tc.arguments" class="mb-2">
+              <div class="mb-1 text-12px font-500 op-60">Arguments</div>
+              <NCode :code="formatArgs(tc.arguments)" language="json" />
+            </div>
+            <div v-if="tc.result">
+              <div class="mb-1 text-12px font-500 op-60">Result</div>
+              <NCode :code="tc.result" language="text" word-wrap />
+            </div>
+          </div>
+        </NCollapseItem>
+      </NCollapse>
+    </div>
+
+    <div v-if="msg.role === 'assistant' && msg.content" class="mt-2 pl-12" @click="handleContentClick">
       <VueMarkdownIt :content="content" />
     </div>
     <NText v-else-if="msg.role === 'user'" class="ml-12 mt-2 text-4">{{ content }}</NText>
+
     <NDivider class="ml-12 w-[calc(100%-3rem)] mb-0! mt-2!" />
     <div class="ml-12 flex gap-4">
       <NButton quaternary @click="handleCopy(msg.content)">
